@@ -470,6 +470,24 @@ describeModule('Domain module integration', () => {
       });
     expect(version.status).toBe(201);
     expect(version.body.data.version).toBe(2);
+
+    const content = Buffer.from('hello powerplant 360');
+    const upload = await agent
+      .put(`/api/v1/documents/${document.body.data.id}/content`)
+      .set('X-CSRF-Token', csrf)
+      .set('Content-Type', 'application/octet-stream')
+      .set('X-File-Name', 'it-doc-content.bin')
+      .set('X-Mime-Type', 'application/octet-stream')
+      .send(content);
+    expect(upload.status).toBe(201);
+    expect(upload.body.data.version).toBe(3);
+    expect(upload.body.data.fileName).toBe('it-doc-content.bin');
+    expect(upload.body.data.sizeBytes).toBe(content.length);
+
+    const download = await agent.get(`/api/v1/documents/${document.body.data.id}/content`);
+    expect(download.status).toBe(200);
+    expect(download.headers['content-type']).toContain('application/octet-stream');
+    expect(Buffer.from(download.body).toString()).toBe('hello powerplant 360');
   });
 
   it('handles settings, workflows, notifications and global search', async () => {

@@ -15,6 +15,8 @@ export interface AuthUser {
 export interface AuthContext {
   user: AuthUser;
   sessionId: string;
+  /** How the access token arrived: Authorization header or HttpOnly cookie. */
+  source: 'bearer' | 'cookie';
 }
 
 export interface ValidatedRequestData {

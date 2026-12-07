@@ -6,6 +6,12 @@ import { buildPaginationMeta, getPagination, sortField, sortOrder } from '../../
 import { prisma } from '../../lib/prisma.ts';
 import { nextSequence } from '../../lib/sequence.ts';
 import { auditMeta } from '../../lib/serialize.ts';
+import {
+  deleteStoredDocumentFile,
+  documentFileExists,
+  readDocumentFile,
+  storeDocumentFile,
+} from '../../lib/storage.ts';
 import type { AuthUser } from '../../types/auth.ts';
 import * as repository from './documents.repository.ts';
 import type {
@@ -331,6 +337,103 @@ export async function createDocumentVersion(
   });
 
   return serializeDocument(document);
+}
+
+/**
+ * Stores the uploaded binary and records it as the next document version.
+ * The file is written before the row so a crash leaves an orphan file at worst
+ * (best-effort removed on failure), never a row pointing at missing content.
+ */
+export async function uploadDocumentContent(
+  id: string,
+  input: { content: Buffer; fileName?: string; mimeType?: string },
+  context: ServiceContext,
+) {
+  const existing = await getDocument(id);
+  if (existing.status === 'ARCHIVED') {
+    throw new ConflictError('Archived documents cannot be versioned');
+  }
+  if (input.content.length === 0) {
+    throw new UnprocessableEntityError('Uploaded content is empty');
+  }
+
+  const nextVersion = existing.version + 1;
+  const fileName = input.fileName ?? existing.fileName;
+  const mimeType = input.mimeType ?? existing.mimeType;
+
+  const stored = await storeDocumentFile({
+    documentId: id,
+    version: nextVersion,
+    fileName,
+    content: input.content,
+  });
+
+  try {
+    const document = await prisma.$transaction(async (tx) => {
+      await tx.documentVersion.create({
+        data: {
+          documentId: id,
+          version: nextVersion,
+          storageKey: stored.storageKey,
+          fileName,
+          mimeType,
+          sizeBytes: BigInt(stored.sizeBytes),
+          checksum: stored.checksum,
+          uploadedById: context.actor.id,
+        },
+      });
+
+      return tx.document.update({
+        where: { id },
+        data: {
+          version: nextVersion,
+          storageKey: stored.storageKey,
+          fileName,
+          mimeType,
+          sizeBytes: BigInt(stored.sizeBytes),
+          checksum: stored.checksum,
+          status: 'DRAFT',
+          approvedById: null,
+          approvedAt: null,
+        },
+        include: repository.documentInclude,
+      });
+    });
+
+    await recordAudit({
+      ...auditMeta(context),
+      action: 'document.content_uploaded',
+      entityType: 'Document',
+      entityId: id,
+      after: {
+        version: nextVersion,
+        fileName,
+        mimeType,
+        sizeBytes: stored.sizeBytes,
+        checksum: stored.checksum,
+      },
+    });
+
+    return serializeDocument(document);
+  } catch (error) {
+    await deleteStoredDocumentFile(stored.storageKey);
+    throw error;
+  }
+}
+
+export async function getDocumentContent(_actor: AuthUser, id: string) {
+  const document = await getDocument(id);
+  if (!(await documentFileExists(document.storageKey))) {
+    throw new NotFoundError('Document content');
+  }
+
+  const { buffer } = await readDocumentFile(document.storageKey);
+  return {
+    buffer,
+    fileName: document.fileName,
+    mimeType: document.mimeType,
+    sizeBytes: buffer.length,
+  };
 }
 
 export async function decideDocument(

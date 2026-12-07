@@ -1,5 +1,6 @@
 import type { Prisma } from '../generated/prisma/client.ts';
 import { logger } from '../lib/logger.ts';
+import { sendMail } from '../lib/mailer.ts';
 import { prisma } from '../lib/prisma.ts';
 
 /** Outbox message types that this worker knows how to handle. */
@@ -32,7 +33,7 @@ async function handleNotificationDispatch(payload: Prisma.JsonValue): Promise<vo
 
   const notification = await prisma.notification.findUnique({
     where: { id: notificationId },
-    select: { channel: true },
+    select: { channel: true, userId: true, title: true, body: true },
   });
 
   if (!notification) {
@@ -45,10 +46,26 @@ async function handleNotificationDispatch(payload: Prisma.JsonValue): Promise<vo
     return;
   }
 
-  // External channels (EMAIL/SMS/PUSH) need a provider. Until one is
-  // configured the message is retried and eventually marked FAILED so the
-  // failure is visible in the outbox instead of being silently dropped.
-  throw new Error(`No delivery provider configured for channel ${notification.channel}`);
+  if (notification.channel !== 'EMAIL') {
+    // SMS/PUSH need additional providers. The message is retried and eventually
+    // marked FAILED so the gap is visible instead of silently dropped.
+    throw new Error(`No delivery provider configured for channel ${notification.channel}`);
+  }
+
+  const recipient = await prisma.user.findUnique({
+    where: { id: notification.userId },
+    select: { email: true, status: true, deletedAt: true },
+  });
+
+  if (!recipient || recipient.deletedAt || recipient.status !== 'ACTIVE') {
+    throw new Error('Notification recipient is not an active user');
+  }
+
+  await sendMail({
+    to: recipient.email,
+    subject: notification.title,
+    text: notification.body,
+  });
 }
 
 async function handleMessage(type: string, payload: Prisma.JsonValue): Promise<void> {

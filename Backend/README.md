@@ -98,6 +98,8 @@ See [`.env.example`](.env.example) for the full list. The most important values:
 | `CORS_ORIGINS`        | Comma-separated frontend origins allowed to call the API.                      |
 | `COOKIE_SECURE`       | Set `true` when serving over HTTPS.                                            |
 | `FIREBASE_PROJECT_ID` | Firebase project used to verify ID tokens.                                     |
+| `DOCUMENT_STORAGE_DIR`| Filesystem root for uploaded document content (default `storage/documents`).    |
+| `SMTP_*`              | Optional SMTP delivery for EMAIL notifications (`HOST`, `PORT`, `SECURE`, `USER`, `PASS`, `FROM`). |
 
 Never commit `.env`. Only `.env.example` belongs in git.
 
@@ -112,7 +114,8 @@ src/
   worker.ts              BullMQ worker process
   config/                env validation, constants, permission/role catalog
   docs/                  OpenAPI document
-  lib/                   prisma, logger, errors, jwt, tokens, cache, queue, audit
+  jobs/                  outbox dispatch, compliance scan, housekeeping
+  lib/                   prisma, logger, errors, jwt, tokens, cache, queue, audit, storage, mailer
   middleware/            auth, authorization, plant scope, CSRF, validation, errors
   modules/
     auth/                login, Firebase exchange, refresh rotation, sessions
@@ -122,6 +125,18 @@ src/
     plants/              plant lifecycle
     units/               generating units
     equipment/           assets and equipment categories
+    operations/          shifts, generation, outages, events, unit status
+    maintenance/         work orders, plans, failures, inspections
+    inventory/           warehouses, stock, reservations, goods documents
+    procurement/         suppliers, requisitions, purchase orders
+    workforce/           employees, attendance, leave, training, certifications
+    safety/              incidents, hazards, assessments, permits
+    documents/           document registry, versions, binary content, links
+    notifications/       per-user notifications
+    settings/            system settings
+    workflows/           generic approval workflows
+    search/              permission-filtered global search
+    reports/             operational reporting
     dashboard/           plant-scoped KPI overview
     audit/               audit log query
     health/              liveness and readiness
@@ -131,8 +146,10 @@ prisma/
   models/*.prisma        domain schemas (identity, plant, operations, ...)
   migrations/            SQL migrations
   seed/index.ts          idempotent seed
+scripts/                 test-db setup and on-demand job runners
 tests/
   unit/                  fast unit tests
+  integration/           API + database integration tests
 ```
 
 Each module follows the same layering:
@@ -154,8 +171,8 @@ The worker (`src/worker.ts`) handles two recurring concerns:
   `OutboxMessage` table and dispatched by a BullMQ job scheduler every minute.
   Messages are claimed atomically, retried with exponential backoff, and moved to
   `FAILED` after five attempts so failures are visible instead of being dropped.
-  External channels need a provider; until one is configured those messages end up
-  `FAILED` with a descriptive `lastError`.
+  `EMAIL` is delivered over SMTP when `SMTP_HOST` is set; SMS and PUSH need
+  additional providers and stay `FAILED` with a descriptive `lastError` until then.
 - **Compliance scan** (`src/jobs/compliance.ts`): runs every six hours and raises
   deduplicated in-app notifications for overdue work orders, certifications, and
   documents that expire within 30 days.
@@ -179,8 +196,9 @@ npm run job:housekeeping
    `POST /api/v1/auth/firebase` with `{ idToken }`.
 2. The API returns an `HttpOnly` access-token cookie, an `HttpOnly` refresh-token
    cookie, and a readable CSRF cookie.
-3. Authenticated state-changing requests must send the CSRF cookie value in the
-   `X-CSRF-Token` header.
+3. Cookie-authenticated state-changing requests must send the CSRF cookie value
+   in the `X-CSRF-Token` header. Bearer-token requests are exempt because browsers
+   do not attach that header automatically.
 4. `POST /api/v1/auth/refresh` rotates the refresh token and issues a new access token.
    Reusing a revoked refresh token revokes the entire session family.
 5. `POST /api/v1/auth/logout` revokes the current session;
@@ -239,7 +257,7 @@ To add a permission:
 | Procurement | suppliers/contacts/ratings, purchase requisitions, purchase orders                          |
 | Workforce   | employees, skills, attendance, leave requests, training, certifications                     |
 | Safety      | incidents, hazards, risk assessments, inspections, corrective actions, permits to work      |
-| Documents   | categories, documents, versions, links, approval decisions                                  |
+| Documents   | categories, documents, versions, binary content upload/download, links, approval decisions  |
 | Platform    | notifications, system settings, workflow definitions/instances, global search, reports      |
 | Jobs        | outbox dispatch, compliance scan (overdue work orders, expiring certifications/documents)  |
 | Docs        | `GET /api/v1/openapi.json`, `GET /docs`                                                     |
@@ -307,4 +325,8 @@ noticeably faster.
   endpoint is plaintext.
 - Set `COOKIE_SECURE=true` and configure `TRUST_PROXY` behind a reverse proxy.
 - Keep `main` protected; all work goes through pull requests.
-- Audit logs are append-only from the application's perspective.
+- Audit logs are append-only at the database level (trigger-enforced) and from the
+  application's perspective.
+- `npm audit` reports a ReDoS advisory in `effect@3.20.0`, pinned by the Prisma 7
+  CLI (`@prisma/config`). It is a build/migration-time dependency that never parses
+  request data; resolve it by upgrading Prisma when a patched release is available.

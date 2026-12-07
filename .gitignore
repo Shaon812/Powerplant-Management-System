@@ -21,6 +21,9 @@ Backend/src/generated/
 logs/
 pino-*.log
 
+# Uploaded document storage (local driver)
+storage/
+
 # OS / editor
 .DS_Store
 Thumbs.db

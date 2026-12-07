@@ -41,6 +41,17 @@ const envSchema = z.object({
   FIREBASE_PROJECT_ID: z.string().optional(),
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
+
+  // Document binary storage (local filesystem driver).
+  DOCUMENT_STORAGE_DIR: z.string().min(1).default('storage/documents'),
+
+  // Outbound email (optional; EMAIL notifications stay in the outbox when unset).
+  SMTP_HOST: z.string().min(1).optional(),
+  SMTP_PORT: z.coerce.number().int().positive().default(587),
+  SMTP_SECURE: booleanString.default(false),
+  SMTP_USER: z.string().min(1).optional(),
+  SMTP_PASS: z.string().min(1).optional(),
+  SMTP_FROM: z.string().min(1).default('PowerPlant360 <no-reply@powerplant360.local>'),
 });
 
 const parsed = envSchema.safeParse(process.env);

@@ -54,6 +54,7 @@ export const authenticate: RequestHandler = async (req, _res, next) => {
   req.auth = {
     user: toAuthUser(user),
     sessionId: session.id,
+    source: bearerToken ? 'bearer' : 'cookie',
   };
 
   next();

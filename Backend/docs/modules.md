@@ -88,9 +88,19 @@ inspections, corrective actions (with verification), and permits to work
 
 ### Documents
 
-Metadata-only document registry: the client supplies `storageKey`, `fileName`,
-`mimeType`, and `sizeBytes`. The API stores versions, approval decisions, and
-links to other entities. Binary storage/signed URLs are a future integration.
+Document registry with versions, approval decisions, and links to other
+entities. Two storage modes are supported:
+
+- **Metadata registration** (existing clients): the client supplies
+  `storageKey`, `fileName`, `mimeType`, and `sizeBytes`.
+- **Server-side upload**: `PUT /documents/:id/content` accepts raw bytes and
+  stores them under `DOCUMENT_STORAGE_DIR`, computing a SHA-256 checksum and
+  creating the next version. `GET /documents/:id/content` streams the current
+  version with an attachment header.
+
+The local filesystem driver is suitable for a single API instance with a
+persistent volume. The storage module (`src/lib/storage.ts`) is the seam for an
+S3-compatible driver in multi-instance deployments.
 
 ### Platform
 

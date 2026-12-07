@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express';
 import { contextFromRequest } from '../../lib/context.ts';
+import { UnprocessableEntityError } from '../../lib/errors.ts';
 import { sendCreated, sendData, sendNoContent } from '../../lib/response.ts';
 import * as service from './documents.service.ts';
 import type {
@@ -61,6 +62,37 @@ export async function createDocumentVersion(req: Request, res: Response): Promis
       contextFromRequest(req),
     ),
   );
+}
+
+export async function uploadDocumentContent(req: Request, res: Response): Promise<void> {
+  if (!Buffer.isBuffer(req.body)) {
+    throw new UnprocessableEntityError('Expected a binary request body (application/octet-stream)');
+  }
+
+  const fileName = req.get('x-file-name')?.trim() || undefined;
+  const mimeType = req.get('x-mime-type')?.trim() || undefined;
+
+  sendCreated(
+    res,
+    await service.uploadDocumentContent(
+      paramId(req),
+      { content: req.body, fileName, mimeType },
+      contextFromRequest(req),
+    ),
+  );
+}
+
+export async function downloadDocumentContent(req: Request, res: Response): Promise<void> {
+  const file = await service.getDocumentContent(req.auth!.user, paramId(req));
+  const safeName = file.fileName.replace(/["\\\r\n]/g, '_');
+
+  res.setHeader('Content-Type', file.mimeType);
+  res.setHeader('Content-Length', String(file.sizeBytes));
+  res.setHeader(
+    'Content-Disposition',
+    `attachment; filename="${safeName}"; filename*=UTF-8''${encodeURIComponent(file.fileName)}`,
+  );
+  res.send(file.buffer);
 }
 
 export async function decideDocument(req: Request, res: Response): Promise<void> {

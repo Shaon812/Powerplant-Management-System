@@ -78,7 +78,7 @@ describeIntegration('background jobs', () => {
     const after = await prisma.outboxMessage.findUniqueOrThrow({ where: { id: queued!.id } });
     expect(after.attempts).toBe(1);
     expect(after.status).toBe('PENDING');
-    expect(after.lastError).toContain('No delivery provider');
+    expect(after.lastError).toMatch(/SMTP is not configured|No delivery provider/);
 
     await prisma.notification.delete({ where: { id: notification.id } });
     await prisma.outboxMessage.delete({ where: { id: queued!.id } });

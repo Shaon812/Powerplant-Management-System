@@ -11,7 +11,9 @@ function safeCompare(left: string, right: string): boolean {
 }
 
 export const csrfProtection: RequestHandler = (req, _res, next) => {
-  if (SAFE_METHODS.has(req.method) || !req.auth) {
+  // Bearer tokens are supplied explicitly by the client and are not attached
+  // automatically by browsers, so they are not vulnerable to CSRF.
+  if (SAFE_METHODS.has(req.method) || !req.auth || req.auth.source === 'bearer') {
     return next();
   }
 

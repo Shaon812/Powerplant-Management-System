@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import express, { Router } from 'express';
 import { authenticate } from '../../middleware/authenticate.ts';
 import { authorize } from '../../middleware/authorize.ts';
 import { csrfProtection } from '../../middleware/csrf.ts';
@@ -63,6 +63,20 @@ documentRoutes.get(
   authorize('document:read'),
   validate(documentIdParamSchema, 'params'),
   controller.getDocument,
+);
+documentRoutes.get(
+  '/documents/:id/content',
+  authorize('document:read'),
+  validate(documentIdParamSchema, 'params'),
+  controller.downloadDocumentContent,
+);
+documentRoutes.put(
+  '/documents/:id/content',
+  authorize('document:update'),
+  csrfProtection,
+  validate(documentIdParamSchema, 'params'),
+  express.raw({ type: () => true, limit: '25mb' }),
+  controller.uploadDocumentContent,
 );
 documentRoutes.patch(
   '/documents/:id',

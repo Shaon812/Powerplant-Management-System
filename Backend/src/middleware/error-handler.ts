@@ -18,6 +18,34 @@ function isPrismaKnownError(error: unknown): error is PrismaLikeError & { code: 
   );
 }
 
+/**
+ * Body-parser failures (oversized or malformed bodies) are not AppErrors, so
+ * map the well-known `type` values explicitly instead of returning a 500.
+ */
+const BODY_PARSER_ERRORS: Record<string, { status: number; code: string; message: string }> = {
+  'entity.too.large': {
+    status: 413,
+    code: 'PAYLOAD_TOO_LARGE',
+    message: 'Request payload is too large',
+  },
+  'entity.parse.failed': {
+    status: 400,
+    code: 'INVALID_PAYLOAD',
+    message: 'Request body could not be parsed',
+  },
+  'encoding.unsupported': {
+    status: 415,
+    code: 'UNSUPPORTED_ENCODING',
+    message: 'Request encoding is not supported',
+  },
+};
+
+function bodyParserError(error: unknown) {
+  if (typeof error !== 'object' || error === null) return undefined;
+  const type = (error as { type?: unknown }).type;
+  return typeof type === 'string' ? BODY_PARSER_ERRORS[type] : undefined;
+}
+
 const PRISMA_STATUS: Record<string, { status: number; code: string; message: string }> = {
   P2002: {
     status: 409,
@@ -42,6 +70,7 @@ export const errorHandler: ErrorRequestHandler = (error, req, res, next) => {
   let code = 'INTERNAL_ERROR';
   let message = 'An unexpected error occurred';
   let details: unknown;
+  const parserError = bodyParserError(error);
 
   if (isAppError(error)) {
     status = error.statusCode;
@@ -53,6 +82,10 @@ export const errorHandler: ErrorRequestHandler = (error, req, res, next) => {
     code = 'VALIDATION_ERROR';
     message = 'Validation failed';
     details = error.flatten();
+  } else if (parserError) {
+    status = parserError.status;
+    code = parserError.code;
+    message = parserError.message;
   } else if (isPrismaKnownError(error)) {
     const mapped = PRISMA_STATUS[error.code];
     if (mapped) {

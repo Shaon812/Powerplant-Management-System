@@ -9,8 +9,8 @@ export const openapiDocument = {
     description:
       'Plant-scoped, role-based API for the PowerPlant360 power plant management platform. ' +
       'Authentication uses an HttpOnly access-token cookie plus an opaque rotating refresh token, ' +
-      'or a Bearer access token for API clients. State-changing authenticated requests must echo the ' +
-      'CSRF cookie value in the X-CSRF-Token header.',
+      'or a Bearer access token for API clients. Cookie-authenticated state-changing requests must ' +
+      'echo the CSRF cookie value in the X-CSRF-Token header; Bearer-token requests are exempt.',
     license: { name: 'Proprietary' },
   },
   servers: [{ url: '/api/v1', description: 'Current API version' }],
@@ -1065,6 +1065,46 @@ export const openapiDocument = {
           { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
         ],
         responses: { '201': { description: 'Version created' } },
+      },
+    },
+    '/documents/{id}/content': {
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+      ],
+      get: {
+        tags: ['Documents'],
+        summary: 'Download the current document content',
+        responses: {
+          '200': {
+            description: 'Binary content',
+            content: { 'application/octet-stream': { schema: { type: 'string', format: 'binary' } } },
+          },
+        },
+      },
+      put: {
+        tags: ['Documents'],
+        summary: 'Upload binary content as a new document version',
+        description:
+          'Send the raw bytes as the request body. Optionally supply X-File-Name and X-Mime-Type headers.',
+        parameters: [
+          {
+            name: 'X-File-Name',
+            in: 'header',
+            required: false,
+            schema: { type: 'string', maxLength: 255 },
+          },
+          {
+            name: 'X-Mime-Type',
+            in: 'header',
+            required: false,
+            schema: { type: 'string', maxLength: 200 },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: { 'application/octet-stream': { schema: { type: 'string', format: 'binary' } } },
+        },
+        responses: { '201': { description: 'Version uploaded' } },
       },
     },
 
