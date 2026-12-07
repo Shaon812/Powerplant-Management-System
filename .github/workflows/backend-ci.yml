@@ -11,6 +11,7 @@ on:
     paths:
       - 'Backend/**'
       - '.github/workflows/backend-ci.yml'
+  workflow_dispatch:
 
 concurrency:
   group: backend-ci-${{ github.ref }}

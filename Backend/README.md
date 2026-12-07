@@ -318,6 +318,14 @@ noticeably faster.
 
 ---
 
+## Deployment
+
+See [`docs/deployment.md`](docs/deployment.md) for topology, environment matrix,
+document storage, SMTP, Redis requirements, backups, and the GitHub owner
+checklist (branch protection and collaborators).
+
+---
+
 ## Security notes
 
 - Rotate any credentials that have been shared in chat or committed by mistake.
