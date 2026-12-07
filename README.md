@@ -26,6 +26,8 @@ npm run prisma:generate
 npm run prisma:migrate
 npm run db:seed
 npm run dev
+# optional: background jobs (outbox dispatch, compliance scan)
+npm run dev:worker
 ```
 
 The API listens on `http://localhost:4000` and exposes:

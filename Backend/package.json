@@ -27,6 +27,7 @@
     "prisma:deploy": "prisma migrate deploy",
     "prisma:studio": "prisma studio",
     "db:seed": "prisma db seed",
+    "job:compliance": "tsx scripts/run-compliance.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {

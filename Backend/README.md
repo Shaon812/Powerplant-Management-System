@@ -146,6 +146,27 @@ routes -> validation -> controller -> service -> repository -> Prisma
 - **Services** own business rules, plant-scope checks, transactions, and auditing.
 - **Repositories** contain Prisma queries and reusable includes.
 
+### Background jobs
+
+The worker (`src/worker.ts`) handles two recurring concerns:
+
+- **Outbox** (`src/jobs/outbox.ts`): non-in-app notifications are written to the
+  `OutboxMessage` table and dispatched by a BullMQ job scheduler every minute.
+  Messages are claimed atomically, retried with exponential backoff, and moved to
+  `FAILED` after five attempts so failures are visible instead of being dropped.
+  External channels need a provider; until one is configured those messages end up
+  `FAILED` with a descriptive `lastError`.
+- **Compliance scan** (`src/jobs/compliance.ts`): runs every six hours and raises
+  deduplicated in-app notifications for overdue work orders, certifications, and
+  documents that expire within 30 days.
+
+Both jobs write to PostgreSQL and are safe to run without Redis. Redis is only
+needed for scheduling; the compliance scan can also be run on demand:
+
+```bash
+npm run job:compliance
+```
+
 ---
 
 ## Authentication flow
@@ -208,6 +229,15 @@ To add a permission:
 | Equipment   | list/create/get/update/archive, categories                                                  |
 | Dashboard   | `GET /api/v1/dashboard/overview`                                                            |
 | Audit       | `GET /api/v1/audit-logs`                                                                    |
+| Operations  | shift definitions/assignments/logs, generation records/verify, outages, events, unit status |
+| Maintenance | work orders (full lifecycle), maintenance plans, equipment failures, inspections            |
+| Inventory   | warehouses, items, stock receive/issue/adjust/transfer, reservations, goods receipts/issues |
+| Procurement | suppliers/contacts/ratings, purchase requisitions, purchase orders                          |
+| Workforce   | employees, skills, attendance, leave requests, training, certifications                     |
+| Safety      | incidents, hazards, risk assessments, inspections, corrective actions, permits to work      |
+| Documents   | categories, documents, versions, links, approval decisions                                  |
+| Platform    | notifications, system settings, workflow definitions/instances, global search, reports      |
+| Jobs        | outbox dispatch, compliance scan (overdue work orders, expiring certifications/documents)  |
 | Docs        | `GET /api/v1/openapi.json`, `GET /docs`                                                     |
 
 Responses use `{ "data": ..., "meta": ... }`. Errors use
@@ -226,7 +256,8 @@ Responses use `{ "data": ..., "meta": ... }`. Errors use
 | `npm run worker`          | Run the compiled worker.                 |
 | `npm run typecheck`       | TypeScript check without emitting.       |
 | `npm run lint`            | ESLint.                                  |
-| `npm test`                | Vitest unit tests.                       |
+| `npm test`                | Vitest unit + integration tests.         |
+| `npm run job:compliance`  | Run the compliance scan once, on demand. |
 | `npm run test:coverage`   | Coverage report.                         |
 | `npm run prisma:generate` | Generate the Prisma client.              |
 | `npm run prisma:migrate`  | Create/apply a development migration.    |
@@ -244,8 +275,23 @@ npm run lint
 ```
 
 Unit tests cover the permission catalog, pagination, token handling, auth-user
-flattening, and authorization/plant-scope middleware. Integration tests should target
-`TEST_DATABASE_URL` and must never run against the development database.
+flattening, and authorization/plant-scope middleware. Integration tests cover the core
+API and every domain module (operations, maintenance, inventory, procurement, workforce,
+safety, documents, platform, search, reports).
+
+Integration tests run against `TEST_DATABASE_URL` and never against the development
+database. When `TEST_DATABASE_URL` is missing they are skipped. Each integration file
+truncates the public schema and reseeds fixtures:
+
+```bash
+npx vitest run tests/integration
+```
+
+The test database is a remote PostgreSQL instance, so the suite is network-bound:
+expect several minutes for a full run. Vitest timeouts (`180s` per test, `300s` per
+hook) and the test-only Prisma transaction budget are raised to accommodate high
+round-trip latency. Running the suite against a database in the same region is
+noticeably faster.
 
 ---
 

@@ -22,6 +22,18 @@ import { equipmentRoutes } from './modules/equipment/equipment.routes.ts';
 import { dashboardRoutes } from './modules/dashboard/dashboard.routes.ts';
 import { auditRoutes } from './modules/audit/audit.routes.ts';
 import { healthRoutes } from './modules/health/health.routes.ts';
+import { operationRoutes } from './modules/operations/operations.routes.ts';
+import { maintenanceRoutes } from './modules/maintenance/maintenance.routes.ts';
+import { inventoryRoutes } from './modules/inventory/inventory.routes.ts';
+import { procurementRoutes } from './modules/procurement/procurement.routes.ts';
+import { workforceRoutes } from './modules/workforce/workforce.routes.ts';
+import { safetyRoutes } from './modules/safety/safety.routes.ts';
+import { documentRoutes } from './modules/documents/documents.routes.ts';
+import { notificationRoutes } from './modules/notifications/notifications.routes.ts';
+import { settingRoutes } from './modules/settings/settings.routes.ts';
+import { workflowRoutes } from './modules/workflows/workflows.routes.ts';
+import { searchRoutes } from './modules/search/search.routes.ts';
+import { reportRoutes } from './modules/reports/reports.routes.ts';
 
 export async function createApp(): Promise<Express> {
   const app = express();
@@ -75,6 +87,18 @@ export async function createApp(): Promise<Express> {
   app.use('/api/v1', equipmentRoutes);
   app.use('/api/v1/dashboard', dashboardRoutes);
   app.use('/api/v1/audit-logs', auditRoutes);
+  app.use('/api/v1', operationRoutes);
+  app.use('/api/v1', maintenanceRoutes);
+  app.use('/api/v1', inventoryRoutes);
+  app.use('/api/v1', procurementRoutes);
+  app.use('/api/v1', workforceRoutes);
+  app.use('/api/v1', safetyRoutes);
+  app.use('/api/v1', documentRoutes);
+  app.use('/api/v1/notifications', notificationRoutes);
+  app.use('/api/v1/settings', settingRoutes);
+  app.use('/api/v1', workflowRoutes);
+  app.use('/api/v1/search', searchRoutes);
+  app.use('/api/v1/reports', reportRoutes);
 
   app.use(notFound);
   app.use(errorHandler);

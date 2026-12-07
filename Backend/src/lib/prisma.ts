@@ -12,4 +12,13 @@ const adapter = new PrismaPg({
   allowExitOnIdle: false,
 });
 
-export const prisma = new PrismaClient({ adapter });
+// Integration tests may run against a remote database with high round-trip
+// latency. Raise the interactive-transaction budget there so multi-query
+// transactions do not fail with P2028 (transaction already closed).
+const transactionOptions =
+  env.NODE_ENV === 'test' ? { maxWait: 30_000, timeout: 60_000 } : undefined;
+
+export const prisma = new PrismaClient({
+  adapter,
+  ...(transactionOptions ? { transactionOptions } : {}),
+});

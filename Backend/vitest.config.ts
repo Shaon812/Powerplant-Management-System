@@ -6,8 +6,11 @@ export default defineConfig({
     globals: false,
     setupFiles: ['./tests/setup.ts'],
     fileParallelism: false,
-    hookTimeout: 30_000,
-    testTimeout: 30_000,
+    // Integration tests talk to a remote PostgreSQL instance, so a single test
+    // can take minutes when latency is high. Hooks (schema reset + RBAC seed)
+    // are the slowest part.
+    hookTimeout: 300_000,
+    testTimeout: 180_000,
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html'],

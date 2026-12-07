@@ -6,6 +6,13 @@ import { UnauthorizedError } from '../lib/errors.ts';
 import { verifyAccessToken } from '../lib/jwt.ts';
 
 export const authenticate: RequestHandler = async (req, _res, next) => {
+  // Several routers are mounted at /api/v1, so Express runs this middleware
+  // once per router until a route matches. Authenticate only the first time.
+  if (req.auth) {
+    next();
+    return;
+  }
+
   const header = req.get('authorization');
   const bearerToken = header?.startsWith('Bearer ') ? header.slice(7).trim() : undefined;
   const token = bearerToken || req.cookies?.[COOKIES.access];

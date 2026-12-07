@@ -7,6 +7,7 @@ export const COOKIES = {
 export const REFRESH_COOKIE_PATH = '/api/v1/auth';
 
 export const QUEUES = {
+  outbox: 'pp360:outbox',
   notifications: 'pp360:notifications',
   reports: 'pp360:reports',
   maintenance: 'pp360:maintenance',
