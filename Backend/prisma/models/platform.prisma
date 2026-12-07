@@ -1,0 +1,163 @@
+enum NotificationChannel {
+  IN_APP
+  EMAIL
+  SMS
+  PUSH
+}
+
+enum OutboxStatus {
+  PENDING
+  PROCESSING
+  SENT
+  FAILED
+}
+
+enum WorkflowStatus {
+  PENDING
+  IN_PROGRESS
+  APPROVED
+  REJECTED
+  CANCELLED
+  EXPIRED
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  DELEGATED
+  CANCELLED
+  EXPIRED
+}
+
+model SystemSetting {
+  key         String   @id
+  value       Json
+  description String?
+  updatedById String?  @db.Uuid
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+}
+
+model Sequence {
+  id     String @id @default(uuid(7)) @db.Uuid
+  prefix String
+  year   Int
+  value  Int    @default(0)
+
+  @@unique([prefix, year])
+}
+
+model IdempotencyKey {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  key          String
+  userId       String   @db.Uuid
+  endpoint     String
+  requestHash  String
+  statusCode   Int?
+  responseJson Json?
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  expiresAt    DateTime @db.Timestamptz(3)
+
+  @@unique([key, userId, endpoint])
+  @@index([expiresAt])
+}
+
+model Notification {
+  id         String              @id @default(uuid(7)) @db.Uuid
+  userId     String              @db.Uuid
+  type       String
+  title      String
+  body       String
+  channel    NotificationChannel @default(IN_APP)
+  entityType String?
+  entityId   String?             @db.Uuid
+  readAt     DateTime?           @db.Timestamptz(3)
+  createdAt  DateTime            @default(now()) @db.Timestamptz(3)
+
+  @@index([userId, readAt])
+  @@index([createdAt])
+}
+
+model NotificationTemplate {
+  id        String              @id @default(uuid(7)) @db.Uuid
+  code      String              @unique
+  channel   NotificationChannel @default(IN_APP)
+  subject   String
+  body      String
+  createdAt DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime            @updatedAt @db.Timestamptz(3)
+}
+
+model OutboxMessage {
+  id          String       @id @default(uuid(7)) @db.Uuid
+  type        String
+  payload     Json
+  status      OutboxStatus @default(PENDING)
+  attempts    Int          @default(0)
+  availableAt DateTime     @default(now()) @db.Timestamptz(3)
+  processedAt DateTime?    @db.Timestamptz(3)
+  lastError   String?
+  createdAt   DateTime     @default(now()) @db.Timestamptz(3)
+
+  @@index([status, availableAt])
+  @@index([createdAt])
+}
+
+model WorkflowDefinition {
+  id         String           @id @default(uuid(7)) @db.Uuid
+  code       String           @unique
+  name       String
+  entityType String
+  isActive   Boolean          @default(true)
+  createdAt  DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime         @updatedAt @db.Timestamptz(3)
+
+  steps     WorkflowStep[]
+  instances WorkflowInstance[]
+}
+
+model WorkflowStep {
+  id                 String             @id @default(uuid(7)) @db.Uuid
+  definitionId       String             @db.Uuid
+  definition         WorkflowDefinition @relation(fields: [definitionId], references: [id], onDelete: Cascade)
+  order              Int
+  name               String
+  approverRoleId     String?            @db.Uuid
+  requiredPermission String?
+  isFinal            Boolean            @default(false)
+
+  @@unique([definitionId, order])
+}
+
+model WorkflowInstance {
+  id             String             @id @default(uuid(7)) @db.Uuid
+  definitionId   String             @db.Uuid
+  definition     WorkflowDefinition @relation(fields: [definitionId], references: [id])
+  entityType     String
+  entityId       String             @db.Uuid
+  status         WorkflowStatus     @default(PENDING)
+  currentStep    Int                @default(1)
+  requestedById  String             @db.Uuid
+  createdAt      DateTime           @default(now()) @db.Timestamptz(3)
+  completedAt    DateTime?          @db.Timestamptz(3)
+
+  stepInstances WorkflowStepInstance[]
+
+  @@index([entityType, entityId])
+  @@index([status, currentStep])
+}
+
+model WorkflowStepInstance {
+  id         String           @id @default(uuid(7)) @db.Uuid
+  instanceId String           @db.Uuid
+  instance   WorkflowInstance @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+  stepOrder  Int
+  status     ApprovalStatus   @default(PENDING)
+  actedById  String?          @db.Uuid
+  comment    String?
+  actedAt    DateTime?        @db.Timestamptz(3)
+  createdAt  DateTime         @default(now()) @db.Timestamptz(3)
+
+  @@unique([instanceId, stepOrder])
+  @@index([instanceId, status])
+}

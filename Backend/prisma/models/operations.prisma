@@ -1,0 +1,162 @@
+enum GenerationSource {
+  MANUAL
+  SCADA
+  ESTIMATED
+}
+
+enum OutageType {
+  PLANNED
+  FORCED
+  EMERGENCY
+}
+
+enum OutageStatus {
+  OPEN
+  ONGOING
+  RESOLVED
+  CANCELLED
+}
+
+enum ShiftAssignmentStatus {
+  ASSIGNED
+  CONFIRMED
+  ABSENT
+  COMPLETED
+}
+
+model ShiftDefinition {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  plantId     String   @db.Uuid
+  plant       Plant    @relation(fields: [plantId], references: [id], onDelete: Cascade)
+  code        String
+  name        String
+  startTime   String
+  endTime     String
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  assignments ShiftAssignment[]
+  logs        ShiftLog[]
+
+  @@unique([plantId, code])
+}
+
+model ShiftAssignment {
+  id               String                @id @default(uuid(7)) @db.Uuid
+  plantId          String                @db.Uuid
+  plant            Plant                 @relation(fields: [plantId], references: [id], onDelete: Cascade)
+  shiftDefinitionId String               @db.Uuid
+  shiftDefinition  ShiftDefinition       @relation(fields: [shiftDefinitionId], references: [id], onDelete: Cascade)
+  userId           String                @db.Uuid
+  user             User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date             DateTime              @db.Date
+  status           ShiftAssignmentStatus @default(ASSIGNED)
+  notes            String?
+  createdAt        DateTime              @default(now()) @db.Timestamptz(3)
+
+  @@unique([shiftDefinitionId, date, userId])
+  @@index([plantId, date])
+  @@index([userId, date])
+}
+
+model ShiftLog {
+  id               String         @id @default(uuid(7)) @db.Uuid
+  plantId          String         @db.Uuid
+  plant            Plant          @relation(fields: [plantId], references: [id], onDelete: Cascade)
+  shiftDefinitionId String        @db.Uuid
+  shiftDefinition  ShiftDefinition @relation(fields: [shiftDefinitionId], references: [id])
+  unitId           String?        @db.Uuid
+  unit             Unit?          @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  shiftDate        DateTime       @db.Date
+  supervisorId     String         @db.Uuid
+  operatorId       String?        @db.Uuid
+  summary          String
+  handoverNotes    String?
+  unresolvedIssues String?
+  createdAt        DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime       @updatedAt @db.Timestamptz(3)
+
+  generationRecords GenerationRecord[]
+
+  @@index([plantId, shiftDate])
+  @@index([unitId, shiftDate])
+}
+
+model GenerationRecord {
+  id             String           @id @default(uuid(7)) @db.Uuid
+  plantId        String           @db.Uuid
+  plant          Plant            @relation(fields: [plantId], references: [id], onDelete: Cascade)
+  unitId         String           @db.Uuid
+  unit           Unit             @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  shiftLogId     String?          @db.Uuid
+  shiftLog       ShiftLog?        @relation(fields: [shiftLogId], references: [id], onDelete: SetNull)
+  intervalStart  DateTime         @db.Timestamptz(3)
+  intervalEnd    DateTime         @db.Timestamptz(3)
+  grossMwh       Decimal          @db.Decimal(18, 4)
+  netMwh         Decimal          @db.Decimal(18, 4)
+  source         GenerationSource @default(MANUAL)
+  enteredById    String           @db.Uuid
+  verifiedById   String?          @db.Uuid
+  verifiedAt     DateTime?        @db.Timestamptz(3)
+  notes          String?
+  createdAt      DateTime         @default(now()) @db.Timestamptz(3)
+
+  @@unique([unitId, intervalStart])
+  @@index([plantId, intervalStart])
+  @@index([unitId, intervalStart])
+}
+
+model UnitStatusEvent {
+  id             String     @id @default(uuid(7)) @db.Uuid
+  unitId         String     @db.Uuid
+  unit           Unit       @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  status         UnitStatus
+  previousStatus UnitStatus?
+  reason         String?
+  startedAt      DateTime   @default(now()) @db.Timestamptz(3)
+  endedAt        DateTime?  @db.Timestamptz(3)
+  reportedById   String     @db.Uuid
+  createdAt      DateTime   @default(now()) @db.Timestamptz(3)
+
+  @@index([unitId, startedAt])
+}
+
+model OutageRecord {
+  id          String       @id @default(uuid(7)) @db.Uuid
+  plantId     String       @db.Uuid
+  plant       Plant        @relation(fields: [plantId], references: [id], onDelete: Cascade)
+  unitId      String       @db.Uuid
+  unit        Unit         @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  type        OutageType
+  reason      String
+  plannedStart DateTime    @db.Timestamptz(3)
+  plannedEnd  DateTime?    @db.Timestamptz(3)
+  actualStart DateTime?    @db.Timestamptz(3)
+  actualEnd   DateTime?    @db.Timestamptz(3)
+  status      OutageStatus @default(OPEN)
+  createdById String       @db.Uuid
+  createdAt   DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @db.Timestamptz(3)
+
+  @@index([plantId, status])
+  @@index([unitId, plannedStart])
+}
+
+model OperationalEvent {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  plantId      String    @db.Uuid
+  plant        Plant     @relation(fields: [plantId], references: [id], onDelete: Cascade)
+  unitId       String?   @db.Uuid
+  unit         Unit?     @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  type         String
+  severity     Severity
+  title        String
+  description  String
+  occurredAt   DateTime  @db.Timestamptz(3)
+  reportedById String    @db.Uuid
+  resolvedAt   DateTime? @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([plantId, occurredAt])
+}

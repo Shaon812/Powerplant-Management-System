@@ -1,0 +1,267 @@
+enum MaintenanceType {
+  PREVENTIVE
+  CORRECTIVE
+  BREAKDOWN
+  PREDICTIVE
+  INSPECTION
+}
+
+enum WorkOrderStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  IN_PROGRESS
+  ON_HOLD
+  PENDING_VERIFICATION
+  CLOSED
+  CANCELLED
+  REOPENED
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+  EMERGENCY
+}
+
+model MaintenancePlan {
+  id              String     @id @default(uuid(7)) @db.Uuid
+  equipmentId     String     @db.Uuid
+  equipment       Equipment  @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+  code            String     @unique
+  name            String
+  type            MaintenanceType
+  frequencyDays   Int?
+  lastPerformedAt DateTime?  @db.Timestamptz(3)
+  nextDueAt       DateTime?  @db.Timestamptz(3)
+  isActive        Boolean    @default(true)
+  createdAt       DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime   @updatedAt @db.Timestamptz(3)
+
+  tasks     MaintenancePlanTask[]
+  schedules MaintenanceSchedule[]
+  workOrders WorkOrder[]
+
+  @@index([equipmentId])
+  @@index([nextDueAt])
+}
+
+model MaintenancePlanTask {
+  id              String          @id @default(uuid(7)) @db.Uuid
+  planId          String          @db.Uuid
+  plan            MaintenancePlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  order           Int
+  description     String
+  estimatedHours  Decimal?        @db.Decimal(8, 2)
+
+  @@unique([planId, order])
+}
+
+model MaintenanceSchedule {
+  id          String          @id @default(uuid(7)) @db.Uuid
+  planId      String          @db.Uuid
+  plan        MaintenancePlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  dueAt       DateTime        @db.Timestamptz(3)
+  status      String          @default("PENDING")
+  workOrderId String?         @db.Uuid
+  createdAt   DateTime        @default(now()) @db.Timestamptz(3)
+
+  @@index([planId, dueAt])
+  @@index([status, dueAt])
+}
+
+model WorkOrder {
+  id                 String            @id @default(uuid(7)) @db.Uuid
+  code               String            @unique
+  plantId            String            @db.Uuid
+  plant              Plant             @relation(fields: [plantId], references: [id], onDelete: Cascade)
+  unitId             String?           @db.Uuid
+  unit               Unit?             @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  equipmentId        String?           @db.Uuid
+  equipment          Equipment?        @relation(fields: [equipmentId], references: [id], onDelete: SetNull)
+  maintenancePlanId  String?           @db.Uuid
+  maintenancePlan    MaintenancePlan?  @relation(fields: [maintenancePlanId], references: [id], onDelete: SetNull)
+  title              String
+  description        String
+  type               MaintenanceType
+  priority           Priority          @default(MEDIUM)
+  status             WorkOrderStatus   @default(DRAFT)
+  reportedById       String            @db.Uuid
+  approvedById       String?           @db.Uuid
+  assignedToId       String?           @db.Uuid
+  plannedStart       DateTime?         @db.Timestamptz(3)
+  plannedEnd         DateTime?         @db.Timestamptz(3)
+  actualStart        DateTime?         @db.Timestamptz(3)
+  actualEnd          DateTime?         @db.Timestamptz(3)
+  completedAt        DateTime?         @db.Timestamptz(3)
+  closedAt           DateTime?         @db.Timestamptz(3)
+  downtimeMinutes    Int?
+  estimatedCost      Decimal?          @db.Decimal(14, 2)
+  actualCost         Decimal?          @db.Decimal(14, 2)
+  safetyNotes        String?
+  completionNotes    String?
+  rejectionReason    String?
+  version            Int               @default(0)
+  createdById        String            @db.Uuid
+  createdAt          DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime          @updatedAt @db.Timestamptz(3)
+  deletedAt          DateTime?         @db.Timestamptz(3)
+
+  tasks         WorkOrderTask[]
+  checklist     WorkOrderChecklistItem[]
+  assignments   WorkOrderAssignment[]
+  parts         WorkOrderPart[]
+  labor         WorkOrderLabor[]
+  statusHistory WorkOrderStatusHistory[]
+  comments      WorkOrderComment[]
+  inspections   Inspection[]
+  failures      EquipmentFailure[]
+  permits       PermitToWork[]
+
+  @@index([plantId, status])
+  @@index([equipmentId])
+  @@index([assignedToId])
+  @@index([status, priority])
+  @@index([createdAt])
+}
+
+model WorkOrderTask {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  workOrderId String    @db.Uuid
+  workOrder   WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  order       Int
+  description String
+  isCompleted Boolean   @default(false)
+  completedAt DateTime? @db.Timestamptz(3)
+
+  @@unique([workOrderId, order])
+}
+
+model WorkOrderChecklistItem {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  workOrderId String    @db.Uuid
+  workOrder   WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  label       String
+  isChecked   Boolean   @default(false)
+  notes       String?
+  checkedById String?   @db.Uuid
+  checkedAt   DateTime? @db.Timestamptz(3)
+}
+
+model WorkOrderAssignment {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  workOrderId String    @db.Uuid
+  workOrder   WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  userId      String    @db.Uuid
+  role        String    @default("TECHNICIAN")
+  assignedAt  DateTime  @default(now()) @db.Timestamptz(3)
+  removedAt   DateTime? @db.Timestamptz(3)
+
+  @@index([workOrderId])
+  @@index([userId])
+}
+
+model WorkOrderPart {
+  id               String         @id @default(uuid(7)) @db.Uuid
+  workOrderId      String         @db.Uuid
+  workOrder        WorkOrder      @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  itemId           String         @db.Uuid
+  item             InventoryItem  @relation(fields: [itemId], references: [id])
+  quantity         Decimal        @db.Decimal(14, 3)
+  unitCost         Decimal?       @db.Decimal(14, 4)
+  issuedAt         DateTime?      @db.Timestamptz(3)
+  stockTransactionId String?      @db.Uuid
+
+  @@index([workOrderId])
+  @@index([itemId])
+}
+
+model WorkOrderLabor {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  workOrderId String    @db.Uuid
+  workOrder   WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  userId      String    @db.Uuid
+  hours       Decimal   @db.Decimal(8, 2)
+  workDate    DateTime  @db.Date
+  description String?
+
+  @@index([workOrderId])
+}
+
+model WorkOrderStatusHistory {
+  id          String          @id @default(uuid(7)) @db.Uuid
+  workOrderId String          @db.Uuid
+  workOrder   WorkOrder       @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  fromStatus  WorkOrderStatus?
+  toStatus    WorkOrderStatus
+  changedById String          @db.Uuid
+  comment     String?
+  createdAt   DateTime        @default(now()) @db.Timestamptz(3)
+
+  @@index([workOrderId, createdAt])
+}
+
+model WorkOrderComment {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  workOrderId String    @db.Uuid
+  workOrder   WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  userId      String    @db.Uuid
+  body        String
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([workOrderId, createdAt])
+}
+
+model EquipmentFailure {
+  id               String     @id @default(uuid(7)) @db.Uuid
+  equipmentId      String     @db.Uuid
+  equipment        Equipment  @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+  workOrderId      String?    @db.Uuid
+  workOrder        WorkOrder? @relation(fields: [workOrderId], references: [id], onDelete: SetNull)
+  reportedById     String     @db.Uuid
+  occurredAt       DateTime   @db.Timestamptz(3)
+  description      String
+  severity         Severity
+  rootCause        String?
+  correctiveAction String?
+  status           String     @default("OPEN")
+  createdAt        DateTime   @default(now()) @db.Timestamptz(3)
+
+  @@index([equipmentId, occurredAt])
+  @@index([workOrderId])
+}
+
+model Inspection {
+  id          String            @id @default(uuid(7)) @db.Uuid
+  equipmentId String            @db.Uuid
+  equipment   Equipment         @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+  workOrderId String?           @db.Uuid
+  workOrder   WorkOrder?        @relation(fields: [workOrderId], references: [id], onDelete: SetNull)
+  type        String
+  scheduledAt DateTime          @db.Timestamptz(3)
+  completedAt DateTime?         @db.Timestamptz(3)
+  inspectorId String?           @db.Uuid
+  status      String            @default("SCHEDULED")
+  notes       String?
+  createdAt   DateTime          @default(now()) @db.Timestamptz(3)
+
+  findings InspectionFinding[]
+
+  @@index([equipmentId, scheduledAt])
+  @@index([workOrderId])
+}
+
+model InspectionFinding {
+  id             String     @id @default(uuid(7)) @db.Uuid
+  inspectionId   String     @db.Uuid
+  inspection     Inspection @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+  description    String
+  severity       Severity
+  actionRequired String?
+  resolvedAt     DateTime?  @db.Timestamptz(3)
+
+  @@index([inspectionId])
+}

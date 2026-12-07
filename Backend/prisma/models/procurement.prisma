@@ -1,0 +1,135 @@
+enum RequisitionStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REJECTED
+  CONVERTED
+  CANCELLED
+}
+
+enum PurchaseOrderStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  SENT
+  PARTIALLY_RECEIVED
+  RECEIVED
+  CANCELLED
+  CLOSED
+}
+
+model Supplier {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  code        String    @unique
+  name        String
+  contactName String?
+  email       String?
+  phone       String?
+  address     String?
+  taxId       String?
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(3)
+
+  contacts       SupplierContact[]
+  ratings        SupplierRating[]
+  purchaseOrders PurchaseOrder[]
+
+  @@index([isActive])
+}
+
+model SupplierContact {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  supplierId String   @db.Uuid
+  supplier   Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  name       String
+  email      String?
+  phone      String?
+  role       String?
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([supplierId])
+}
+
+model SupplierRating {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  supplierId String   @db.Uuid
+  supplier   Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  score      Int
+  comment    String?
+  ratedById  String   @db.Uuid
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([supplierId, createdAt])
+}
+
+model PurchaseRequisition {
+  id            String            @id @default(uuid(7)) @db.Uuid
+  code          String            @unique
+  plantId       String            @db.Uuid
+  plant         Plant             @relation(fields: [plantId], references: [id], onDelete: Cascade)
+  departmentId  String?           @db.Uuid
+  requestedById String            @db.Uuid
+  status        RequisitionStatus @default(DRAFT)
+  neededBy      DateTime?         @db.Date
+  justification String?
+  totalEstimate Decimal?          @db.Decimal(14, 2)
+  createdAt     DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime          @updatedAt @db.Timestamptz(3)
+
+  items          PurchaseRequisitionItem[]
+  purchaseOrder  PurchaseOrder?
+
+  @@index([plantId, status])
+  @@index([requestedById])
+}
+
+model PurchaseRequisitionItem {
+  id                 String              @id @default(uuid(7)) @db.Uuid
+  requisitionId      String              @db.Uuid
+  requisition        PurchaseRequisition @relation(fields: [requisitionId], references: [id], onDelete: Cascade)
+  itemId             String?             @db.Uuid
+  item               InventoryItem?      @relation(fields: [itemId], references: [id], onDelete: SetNull)
+  description        String
+  quantity           Decimal             @db.Decimal(14, 3)
+  unit               String?
+  estimatedUnitCost  Decimal?            @db.Decimal(14, 4)
+}
+
+model PurchaseOrder {
+  id            String              @id @default(uuid(7)) @db.Uuid
+  code          String              @unique
+  supplierId    String              @db.Uuid
+  supplier      Supplier            @relation(fields: [supplierId], references: [id])
+  requisitionId String?             @unique @db.Uuid
+  requisition   PurchaseRequisition? @relation(fields: [requisitionId], references: [id], onDelete: SetNull)
+  plantId       String              @db.Uuid
+  plant         Plant               @relation(fields: [plantId], references: [id], onDelete: Cascade)
+  status        PurchaseOrderStatus @default(DRAFT)
+  orderDate     DateTime            @db.Date
+  expectedDate  DateTime?           @db.Date
+  totalAmount   Decimal?            @db.Decimal(14, 2)
+  currency      String              @default("USD")
+  createdById   String              @db.Uuid
+  approvedById  String?             @db.Uuid
+  createdAt     DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime            @updatedAt @db.Timestamptz(3)
+
+  items          PurchaseOrderItem[]
+  goodsReceipts  GoodsReceipt[]
+
+  @@index([plantId, status])
+  @@index([supplierId])
+}
+
+model PurchaseOrderItem {
+  id               String        @id @default(uuid(7)) @db.Uuid
+  purchaseOrderId  String        @db.Uuid
+  purchaseOrder    PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  itemId           String?       @db.Uuid
+  item             InventoryItem? @relation(fields: [itemId], references: [id], onDelete: SetNull)
+  description      String
+  quantity         Decimal       @db.Decimal(14, 3)
+  unitPrice        Decimal       @db.Decimal(14, 4)
+  receivedQuantity Decimal       @default(0) @db.Decimal(14, 3)
+}

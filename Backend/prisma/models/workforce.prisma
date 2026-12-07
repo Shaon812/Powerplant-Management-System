@@ -1,0 +1,157 @@
+enum EmploymentStatus {
+  ACTIVE
+  ON_LEAVE
+  SUSPENDED
+  RESIGNED
+  RETIRED
+  TERMINATED
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+  HALF_DAY
+  LEAVE
+  HOLIDAY
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum TrainingStatus {
+  PLANNED
+  IN_PROGRESS
+  COMPLETED
+  EXPIRED
+  CANCELLED
+}
+
+enum CertificationStatus {
+  VALID
+  EXPIRING_SOON
+  EXPIRED
+  REVOKED
+}
+
+model Employee {
+  id               String           @id @default(uuid(7)) @db.Uuid
+  employeeNo       String           @unique
+  userId           String?          @unique @db.Uuid
+  user             User?            @relation(fields: [userId], references: [id], onDelete: SetNull)
+  plantId          String?          @db.Uuid
+  plant            Plant?           @relation(fields: [plantId], references: [id], onDelete: SetNull)
+  departmentId     String?          @db.Uuid
+  department       Department?      @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  firstName        String
+  lastName         String
+  designation      String
+  qualification    String?
+  email            String?
+  phone            String?
+  employmentStatus EmploymentStatus @default(ACTIVE)
+  joinedAt         DateTime?        @db.Date
+  shiftTeam        String?
+  createdAt        DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime         @updatedAt @db.Timestamptz(3)
+  deletedAt        DateTime?        @db.Timestamptz(3)
+
+  attendance   AttendanceRecord[]
+  leaveRequests LeaveRequest[]
+  trainings    TrainingRecord[]
+  certifications Certification[]
+  skills       EmployeeSkill[]
+
+  @@index([plantId])
+  @@index([departmentId])
+  @@index([employmentStatus])
+}
+
+model Skill {
+  id          String          @id @default(uuid(7)) @db.Uuid
+  code        String          @unique
+  name        String
+  description String?
+  createdAt   DateTime        @default(now()) @db.Timestamptz(3)
+  employees   EmployeeSkill[]
+}
+
+model EmployeeSkill {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  employeeId  String   @db.Uuid
+  employee    Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  skillId     String   @db.Uuid
+  skill       Skill    @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  level       Int      @default(1)
+  certifiedAt DateTime? @db.Date
+
+  @@unique([employeeId, skillId])
+}
+
+model AttendanceRecord {
+  id               String           @id @default(uuid(7)) @db.Uuid
+  employeeId       String           @db.Uuid
+  employee         Employee         @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  date             DateTime         @db.Date
+  shiftDefinitionId String?         @db.Uuid
+  checkIn          DateTime?        @db.Timestamptz(3)
+  checkOut         DateTime?        @db.Timestamptz(3)
+  status           AttendanceStatus @default(PRESENT)
+  notes            String?
+  createdAt        DateTime         @default(now()) @db.Timestamptz(3)
+
+  @@unique([employeeId, date])
+  @@index([date, status])
+}
+
+model LeaveRequest {
+  id           String      @id @default(uuid(7)) @db.Uuid
+  employeeId   String      @db.Uuid
+  employee     Employee    @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  type         String
+  startDate    DateTime    @db.Date
+  endDate      DateTime    @db.Date
+  reason       String
+  status       LeaveStatus @default(PENDING)
+  approvedById String?     @db.Uuid
+  createdAt    DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime    @updatedAt @db.Timestamptz(3)
+
+  @@index([employeeId, startDate])
+  @@index([status])
+}
+
+model TrainingRecord {
+  id                    String         @id @default(uuid(7)) @db.Uuid
+  employeeId            String         @db.Uuid
+  employee              Employee       @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  title                 String
+  provider              String?
+  completedAt           DateTime?      @db.Date
+  expiresAt             DateTime?      @db.Date
+  certificateDocumentId String?        @db.Uuid
+  status                TrainingStatus @default(PLANNED)
+  createdAt             DateTime       @default(now()) @db.Timestamptz(3)
+
+  @@index([employeeId])
+  @@index([expiresAt])
+}
+
+model Certification {
+  id             String              @id @default(uuid(7)) @db.Uuid
+  employeeId     String              @db.Uuid
+  employee       Employee            @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  name           String
+  issuedAt       DateTime            @db.Date
+  expiresAt      DateTime            @db.Date
+  documentId     String?             @db.Uuid
+  status         CertificationStatus @default(VALID)
+  createdAt      DateTime            @default(now()) @db.Timestamptz(3)
+
+  @@index([employeeId])
+  @@index([expiresAt, status])
+}

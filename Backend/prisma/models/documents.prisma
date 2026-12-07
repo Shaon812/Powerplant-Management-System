@@ -1,0 +1,79 @@
+enum DocumentStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  ARCHIVED
+  EXPIRED
+}
+
+model DocumentCategory {
+  id          String             @id @default(uuid(7)) @db.Uuid
+  code        String             @unique
+  name        String
+  parentId    String?            @db.Uuid
+  parent      DocumentCategory?  @relation("DocumentCategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children    DocumentCategory[] @relation("DocumentCategoryTree")
+  createdAt   DateTime           @default(now()) @db.Timestamptz(3)
+  documents   Document[]
+
+  @@index([parentId])
+}
+
+model Document {
+  id           String            @id @default(uuid(7)) @db.Uuid
+  code         String            @unique
+  title        String
+  description  String?
+  categoryId   String?           @db.Uuid
+  category     DocumentCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  status       DocumentStatus    @default(DRAFT)
+  ownerId      String            @db.Uuid
+  storageKey   String
+  fileName     String
+  mimeType     String
+  sizeBytes    BigInt
+  checksum     String?
+  version      Int               @default(1)
+  expiresAt    DateTime?         @db.Date
+  approvedById String?           @db.Uuid
+  approvedAt   DateTime?         @db.Timestamptz(3)
+  createdAt    DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime          @updatedAt @db.Timestamptz(3)
+  deletedAt    DateTime?         @db.Timestamptz(3)
+
+  versions DocumentVersion[]
+  links    DocumentLink[]
+
+  @@index([categoryId, status])
+  @@index([ownerId])
+  @@index([expiresAt])
+}
+
+model DocumentVersion {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  documentId   String   @db.Uuid
+  document     Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  version      Int
+  storageKey   String
+  fileName     String
+  mimeType     String
+  sizeBytes    BigInt
+  checksum     String?
+  uploadedById String   @db.Uuid
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([documentId, version])
+}
+
+model DocumentLink {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  documentId String   @db.Uuid
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  entityType String
+  entityId   String   @db.Uuid
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([entityType, entityId])
+  @@index([documentId])
+}

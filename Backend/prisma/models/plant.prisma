@@ -1,0 +1,222 @@
+enum PlantType {
+  THERMAL
+  HYDRO
+  GAS
+  COAL
+  NUCLEAR
+  SOLAR
+  WIND
+  DIESEL
+  COMBINED_CYCLE
+  OTHER
+}
+
+enum PlantStatus {
+  ACTIVE
+  CONSTRUCTION
+  DECOMMISSIONED
+  SUSPENDED
+}
+
+enum UnitStatus {
+  RUNNING
+  STANDBY
+  SHUTDOWN
+  MAINTENANCE
+  FORCED_OUTAGE
+  PLANNED_OUTAGE
+}
+
+enum EquipmentStatus {
+  OPERATIONAL
+  STANDBY
+  UNDER_MAINTENANCE
+  FAULTY
+  OUT_OF_SERVICE
+  RETIRED
+}
+
+enum Criticality {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum EquipmentCondition {
+  EXCELLENT
+  GOOD
+  FAIR
+  POOR
+  CRITICAL
+}
+
+model Plant {
+  id                  String    @id @default(uuid(7)) @db.Uuid
+  code                String    @unique
+  name                String
+  type                PlantType
+  status              PlantStatus @default(ACTIVE)
+  location            String?
+  country             String?
+  timezone            String    @default("UTC")
+  installedCapacityMw Decimal   @db.Decimal(12, 3)
+  commissionedAt      DateTime? @db.Date
+  description         String?
+  createdAt           DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt           DateTime? @db.Timestamptz(3)
+
+  units              Unit[]
+  departments        Department[]
+  employees          Employee[]
+  warehouses         Warehouse[]
+  userAccess         UserPlantAccess[]
+  equipment          Equipment[]
+  generationRecords  GenerationRecord[]
+  shiftDefinitions   ShiftDefinition[]
+  shiftAssignments   ShiftAssignment[]
+  shiftLogs          ShiftLog[]
+  outages            OutageRecord[]
+  operationalEvents  OperationalEvent[]
+  workOrders         WorkOrder[]
+  requisitions       PurchaseRequisition[]
+  purchaseOrders     PurchaseOrder[]
+  incidents          SafetyIncident[]
+  hazards            Hazard[]
+  riskAssessments    RiskAssessment[]
+  safetyInspections  SafetyInspection[]
+  permits            PermitToWork[]
+
+  @@index([status])
+  @@index([type])
+}
+
+model Unit {
+  id             String     @id @default(uuid(7)) @db.Uuid
+  plantId        String     @db.Uuid
+  plant          Plant      @relation(fields: [plantId], references: [id], onDelete: Cascade)
+  code           String
+  name           String
+  capacityMw     Decimal    @db.Decimal(12, 3)
+  status         UnitStatus @default(SHUTDOWN)
+  commissionedAt DateTime?  @db.Date
+  description    String?
+  createdAt      DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime   @updatedAt @db.Timestamptz(3)
+
+  systems          PlantSystem[]
+  equipment        Equipment[]
+  generationRecords GenerationRecord[]
+  outages          OutageRecord[]
+  unitStatusEvents UnitStatusEvent[]
+  operationalEvents OperationalEvent[]
+  shiftLogs        ShiftLog[]
+  workOrders       WorkOrder[]
+  incidents        SafetyIncident[]
+  hazards          Hazard[]
+  permits          PermitToWork[]
+
+  @@unique([plantId, code])
+  @@index([plantId, status])
+}
+
+model PlantSystem {
+  id          String      @id @default(uuid(7)) @db.Uuid
+  unitId      String      @db.Uuid
+  unit        Unit        @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  code        String
+  name        String
+  description String?
+  createdAt   DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime    @updatedAt @db.Timestamptz(3)
+  equipment   Equipment[]
+
+  @@unique([unitId, code])
+  @@index([unitId])
+}
+
+model EquipmentCategory {
+  id          String             @id @default(uuid(7)) @db.Uuid
+  code        String             @unique
+  name        String
+  description String?
+  parentId    String?            @db.Uuid
+  parent      EquipmentCategory? @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children    EquipmentCategory[] @relation("CategoryTree")
+  createdAt   DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime           @updatedAt @db.Timestamptz(3)
+  equipment   Equipment[]
+
+  @@index([parentId])
+}
+
+model Equipment {
+  id               String             @id @default(uuid(7)) @db.Uuid
+  plantId          String             @db.Uuid
+  plant            Plant              @relation(fields: [plantId], references: [id], onDelete: Cascade)
+  unitId           String?            @db.Uuid
+  unit             Unit?              @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  systemId         String?            @db.Uuid
+  system           PlantSystem?       @relation(fields: [systemId], references: [id], onDelete: SetNull)
+  categoryId       String             @db.Uuid
+  category         EquipmentCategory  @relation(fields: [categoryId], references: [id])
+  code             String             @unique
+  name             String
+  manufacturer     String?
+  model            String?
+  serialNumber     String?
+  installedAt      DateTime?          @db.Date
+  ratedCapacity    Decimal?           @db.Decimal(14, 3)
+  criticality      Criticality        @default(MEDIUM)
+  condition        EquipmentCondition @default(GOOD)
+  status           EquipmentStatus    @default(OPERATIONAL)
+  parentId         String?            @db.Uuid
+  parent           Equipment?         @relation("EquipmentTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children         Equipment[]        @relation("EquipmentTree")
+  warrantyExpiresAt DateTime?         @db.Date
+  specifications   Json?
+  notes            String?
+  createdAt        DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime           @updatedAt @db.Timestamptz(3)
+  deletedAt        DateTime?          @db.Timestamptz(3)
+
+  statusHistory        EquipmentStatusHistory[]
+  conditionAssessments ConditionAssessment[]
+  failures             EquipmentFailure[]
+  workOrders           WorkOrder[]
+  maintenancePlans     MaintenancePlan[]
+  inspections          Inspection[]
+
+  @@index([plantId, status])
+  @@index([unitId])
+  @@index([systemId])
+  @@index([categoryId])
+  @@index([parentId])
+}
+
+model EquipmentStatusHistory {
+  id          String             @id @default(uuid(7)) @db.Uuid
+  equipmentId String             @db.Uuid
+  equipment   Equipment          @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+  status      EquipmentStatus
+  condition   EquipmentCondition?
+  reason      String?
+  changedById String?            @db.Uuid
+  changedAt   DateTime           @default(now()) @db.Timestamptz(3)
+
+  @@index([equipmentId, changedAt])
+}
+
+model ConditionAssessment {
+  id           String             @id @default(uuid(7)) @db.Uuid
+  equipmentId  String             @db.Uuid
+  equipment    Equipment          @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+  condition    EquipmentCondition
+  score        Int?
+  notes        String?
+  assessedById String?            @db.Uuid
+  assessedAt   DateTime           @default(now()) @db.Timestamptz(3)
+
+  @@index([equipmentId, assessedAt])
+}

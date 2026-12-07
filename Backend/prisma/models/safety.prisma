@@ -1,0 +1,183 @@
+enum Severity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum IncidentType {
+  INJURY
+  NEAR_MISS
+  PROPERTY_DAMAGE
+  ENVIRONMENTAL
+  FIRE
+  CHEMICAL
+  ELECTRICAL
+  OTHER
+}
+
+enum RiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+  EXTREME
+}
+
+enum PermitType {
+  ELECTRICAL
+  MECHANICAL
+  CONFINED_SPACE
+  HOT_WORK
+  WORK_AT_HEIGHT
+  GENERAL
+}
+
+enum PermitStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  ACTIVE
+  CLOSED
+  EXPIRED
+  CANCELLED
+}
+
+enum CorrectiveActionStatus {
+  OPEN
+  IN_PROGRESS
+  COMPLETED
+  VERIFIED
+  CANCELLED
+}
+
+model SafetyIncident {
+  id                 String          @id @default(uuid(7)) @db.Uuid
+  code               String          @unique
+  plantId            String          @db.Uuid
+  plant              Plant           @relation(fields: [plantId], references: [id], onDelete: Cascade)
+  unitId             String?         @db.Uuid
+  unit               Unit?           @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  type               IncidentType
+  severity           Severity
+  title              String
+  description        String
+  occurredAt         DateTime        @db.Timestamptz(3)
+  reportedById       String          @db.Uuid
+  location           String?
+  status             String          @default("OPEN")
+  rootCause          String?
+  investigationNotes String?
+  closedAt           DateTime?       @db.Timestamptz(3)
+  createdAt          DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime        @updatedAt @db.Timestamptz(3)
+
+  correctiveActions CorrectiveAction[]
+
+  @@index([plantId, occurredAt])
+  @@index([severity, status])
+}
+
+model Hazard {
+  id             String          @id @default(uuid(7)) @db.Uuid
+  plantId        String          @db.Uuid
+  plant          Plant           @relation(fields: [plantId], references: [id], onDelete: Cascade)
+  unitId         String?         @db.Uuid
+  unit           Unit?           @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  title          String
+  description    String
+  riskLevel      RiskLevel
+  identifiedById String          @db.Uuid
+  identifiedAt   DateTime        @default(now()) @db.Timestamptz(3)
+  status         String          @default("OPEN")
+  mitigation     String?
+  closedAt       DateTime?       @db.Timestamptz(3)
+  createdAt      DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime        @updatedAt @db.Timestamptz(3)
+
+  riskAssessments  RiskAssessment[]
+  correctiveActions CorrectiveAction[]
+
+  @@index([plantId, status])
+}
+
+model RiskAssessment {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  hazardId     String?  @db.Uuid
+  hazard       Hazard?  @relation(fields: [hazardId], references: [id], onDelete: SetNull)
+  plantId      String   @db.Uuid
+  plant        Plant    @relation(fields: [plantId], references: [id], onDelete: Cascade)
+  activity     String
+  likelihood   Int
+  severity     Int
+  riskScore    Int
+  controls     String
+  assessedById String   @db.Uuid
+  assessedAt   DateTime @default(now()) @db.Timestamptz(3)
+  reviewAt     DateTime? @db.Date
+
+  @@index([plantId, assessedAt])
+  @@index([hazardId])
+}
+
+model SafetyInspection {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  plantId     String    @db.Uuid
+  plant       Plant     @relation(fields: [plantId], references: [id], onDelete: Cascade)
+  area        String
+  scheduledAt DateTime  @db.Timestamptz(3)
+  completedAt DateTime? @db.Timestamptz(3)
+  inspectorId String?   @db.Uuid
+  status      String    @default("SCHEDULED")
+  checklist   Json?
+  findings    String?
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([plantId, scheduledAt])
+}
+
+model CorrectiveAction {
+  id           String                @id @default(uuid(7)) @db.Uuid
+  incidentId   String?               @db.Uuid
+  incident     SafetyIncident?       @relation(fields: [incidentId], references: [id], onDelete: SetNull)
+  hazardId     String?               @db.Uuid
+  hazard       Hazard?               @relation(fields: [hazardId], references: [id], onDelete: SetNull)
+  description  String
+  assignedToId String?               @db.Uuid
+  dueAt        DateTime?             @db.Date
+  status       CorrectiveActionStatus @default(OPEN)
+  completedAt  DateTime?             @db.Timestamptz(3)
+  verifiedById String?               @db.Uuid
+  createdAt    DateTime              @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime              @updatedAt @db.Timestamptz(3)
+
+  @@index([incidentId])
+  @@index([hazardId])
+  @@index([status, dueAt])
+}
+
+model PermitToWork {
+  id                String       @id @default(uuid(7)) @db.Uuid
+  code              String       @unique
+  plantId           String       @db.Uuid
+  plant             Plant        @relation(fields: [plantId], references: [id], onDelete: Cascade)
+  unitId            String?      @db.Uuid
+  unit              Unit?        @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  workOrderId       String?      @db.Uuid
+  workOrder         WorkOrder?   @relation(fields: [workOrderId], references: [id], onDelete: SetNull)
+  type              PermitType
+  description       String
+  requestedById     String       @db.Uuid
+  approvedById      String?      @db.Uuid
+  validFrom         DateTime     @db.Timestamptz(3)
+  validTo           DateTime     @db.Timestamptz(3)
+  status            PermitStatus @default(DRAFT)
+  safetyPrecautions String?
+  closedAt          DateTime?    @db.Timestamptz(3)
+  version           Int          @default(0)
+  createdAt         DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime     @updatedAt @db.Timestamptz(3)
+
+  @@index([plantId, status])
+  @@index([workOrderId])
+}
