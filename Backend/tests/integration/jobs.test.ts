@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { prisma } from '../../src/lib/prisma.ts';
 import { runComplianceScan } from '../../src/jobs/compliance.ts';
+import { runHousekeeping } from '../../src/jobs/housekeeping.ts';
 import { drainOutbox } from '../../src/jobs/outbox.ts';
 import { createNotification } from '../../src/modules/notifications/notifications.repository.ts';
 import { INTEGRATION_ENABLED, seedFixtures, type Fixtures } from './helpers.ts';
@@ -81,6 +82,71 @@ describeIntegration('background jobs', () => {
 
     await prisma.notification.delete({ where: { id: notification.id } });
     await prisma.outboxMessage.delete({ where: { id: queued!.id } });
+  });
+
+  it('purges expired idempotency keys and old delivered outbox messages', async () => {
+    const hourAgo = new Date(Date.now() - 60 * 60 * 1000);
+    const longAgo = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000);
+
+    const expiredKey = await prisma.idempotencyKey.create({
+      data: {
+        key: 'it-housekeeping-key',
+        userId: fixtures.adminId,
+        endpoint: '/api/v1/integration',
+        requestHash: 'integration-hash',
+        expiresAt: hourAgo,
+      },
+    });
+
+    const delivered = await prisma.outboxMessage.create({
+      data: {
+        type: 'integration.housekeeping',
+        payload: {},
+        status: 'SENT',
+        processedAt: longAgo,
+      },
+    });
+
+    const pending = await prisma.outboxMessage.create({
+      data: { type: 'integration.pending', payload: {} },
+    });
+
+    const fresh = await prisma.outboxMessage.create({
+      data: {
+        type: 'integration.fresh',
+        payload: {},
+        status: 'SENT',
+        processedAt: new Date(),
+      },
+    });
+
+    const summary = await runHousekeeping();
+    expect(summary.idempotencyKeysDeleted).toBeGreaterThanOrEqual(1);
+    expect(summary.outboxMessagesDeleted).toBeGreaterThanOrEqual(1);
+
+    expect(await prisma.idempotencyKey.findUnique({ where: { id: expiredKey.id } })).toBeNull();
+    expect(await prisma.outboxMessage.findUnique({ where: { id: delivered.id } })).toBeNull();
+    // Backlog and recent deliveries are preserved.
+    expect(await prisma.outboxMessage.findUnique({ where: { id: pending.id } })).not.toBeNull();
+    expect(await prisma.outboxMessage.findUnique({ where: { id: fresh.id } })).not.toBeNull();
+
+    await prisma.outboxMessage.deleteMany({ where: { id: { in: [pending.id, fresh.id] } } });
+  });
+
+  it('rejects updates and deletes on audit logs at the database level', async () => {
+    const log = await prisma.auditLog.create({
+      data: {
+        action: 'integration.audit_probe',
+        entityType: 'Integration',
+        after: { step: 'created' },
+      },
+    });
+
+    await expect(
+      prisma.auditLog.update({ where: { id: log.id }, data: { action: 'tampered' } }),
+    ).rejects.toThrow(/append-only/);
+
+    await expect(prisma.auditLog.delete({ where: { id: log.id } })).rejects.toThrow(/append-only/);
   });
 
   it('does not queue in-app notifications', async () => {

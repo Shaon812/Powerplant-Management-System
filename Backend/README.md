@@ -159,12 +159,16 @@ The worker (`src/worker.ts`) handles two recurring concerns:
 - **Compliance scan** (`src/jobs/compliance.ts`): runs every six hours and raises
   deduplicated in-app notifications for overdue work orders, certifications, and
   documents that expire within 30 days.
+- **Housekeeping** (`src/jobs/housekeeping.ts`): runs daily and removes expired
+  idempotency keys plus delivered outbox messages older than 30 days. Pending
+  outbox messages are never removed, so a delivery backlog stays visible.
 
-Both jobs write to PostgreSQL and are safe to run without Redis. Redis is only
-needed for scheduling; the compliance scan can also be run on demand:
+All jobs write to PostgreSQL and are safe to run without Redis. Redis is only
+needed for scheduling; both scans can also be run on demand:
 
 ```bash
 npm run job:compliance
+npm run job:housekeeping
 ```
 
 ---
@@ -258,6 +262,7 @@ Responses use `{ "data": ..., "meta": ... }`. Errors use
 | `npm run lint`            | ESLint.                                  |
 | `npm test`                | Vitest unit + integration tests.         |
 | `npm run job:compliance`  | Run the compliance scan once, on demand. |
+| `npm run job:housekeeping`| Run data retention cleanup once, on demand. |
 | `npm run test:coverage`   | Coverage report.                         |
 | `npm run prisma:generate` | Generate the Prisma client.              |
 | `npm run prisma:migrate`  | Create/apply a development migration.    |

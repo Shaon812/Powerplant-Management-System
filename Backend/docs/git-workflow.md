@@ -45,10 +45,10 @@ git push -u origin feat/my-change
 Open a pull request against `main`. The CI workflow must pass:
 
 - dependency install
-- Prisma client generation
+- Prisma client generation and migrations against a PostgreSQL service
 - lint
 - typecheck
-- unit tests
+- unit and integration tests
 - production build
 
 ## Review rules

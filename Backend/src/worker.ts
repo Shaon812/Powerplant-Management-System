@@ -1,12 +1,14 @@
 import { QUEUES, getQueue, startWorker, closeQueues, closeWorkers } from './lib/queue.ts';
 import { drainOutbox } from './jobs/outbox.ts';
 import { runComplianceScan } from './jobs/compliance.ts';
+import { runHousekeeping } from './jobs/housekeeping.ts';
 import { logger } from './lib/logger.ts';
 import { prisma } from './lib/prisma.ts';
 import { closeRedis } from './lib/redis.ts';
 
 const OUTBOX_INTERVAL_MS = 60_000;
 const COMPLIANCE_INTERVAL_MS = 6 * 60 * 60 * 1000;
+const HOUSEKEEPING_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
 async function scheduleRecurringJobs(): Promise<void> {
   const outboxQueue = await getQueue(QUEUES.outbox);
@@ -24,6 +26,11 @@ async function scheduleRecurringJobs(): Promise<void> {
       'compliance-scan',
       { every: COMPLIANCE_INTERVAL_MS },
       { name: 'compliance.scan', data: {} },
+    );
+    await maintenanceQueue.upsertJobScheduler(
+      'housekeeping',
+      { every: HOUSEKEEPING_INTERVAL_MS },
+      { name: 'housekeeping.run', data: {} },
     );
   }
 }
@@ -43,6 +50,11 @@ async function main(): Promise<void> {
     if (job.name === 'compliance.scan') {
       const summary = await runComplianceScan();
       logger.info({ jobId: job.id, ...summary }, 'Compliance scan finished');
+      return summary;
+    }
+    if (job.name === 'housekeeping.run') {
+      const summary = await runHousekeeping();
+      logger.info({ jobId: job.id, ...summary }, 'Housekeeping finished');
       return summary;
     }
     logger.warn({ jobId: job.id, name: job.name }, 'Unknown maintenance job');

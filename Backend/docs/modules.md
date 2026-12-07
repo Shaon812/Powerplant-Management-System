@@ -99,7 +99,16 @@ approval steps; instances advance step-by-step and notify the requester on
 completion or cancellation. Global search queries only entity types the caller
 can read. Reports are computed from Prisma reads and require `report:read`.
 
+## Data protection
+
+- `AuditLog` is append-only at the database level: a trigger rejects `UPDATE`
+  and `DELETE`, so history cannot be rewritten even by a direct SQL session.
+  Schema resets use `TRUNCATE`, which is unaffected by the row-level trigger.
+- Expired idempotency keys and delivered outbox messages older than 30 days are
+  removed by the daily housekeeping job. Pending messages are never purged.
+
 ## Background jobs
 
-The worker process (`npm run worker`) drains the transactional outbox and runs
-the compliance scan. See the "Background jobs" section of the backend README.
+The worker process (`npm run worker`) drains the transactional outbox, runs the
+compliance scan, and runs daily housekeeping. See the "Background jobs" section
+of the backend README.
