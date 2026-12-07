@@ -231,6 +231,28 @@ export async function refresh(refreshToken: string, req: Request): Promise<AuthR
     throw new UnauthorizedError('Refresh token has expired');
   }
 
+  const familyStart = await repository.findFamilyStart(session.familyId);
+  const absoluteDeadline = new Date(
+    (familyStart?.createdAt ?? session.createdAt).getTime() +
+      env.REFRESH_TOKEN_ABSOLUTE_DAYS * 24 * 60 * 60 * 1000,
+  );
+
+  if (absoluteDeadline <= new Date()) {
+    await repository.revokeFamily(session.familyId);
+    await recordAudit({
+      actorId: session.userId,
+      actorEmail: session.user.email,
+      action: 'auth.session_absolute_expiry',
+      entityType: 'RefreshSession',
+      entityId: session.id,
+      ip: meta.ip,
+      userAgent: meta.userAgent,
+      requestId: meta.requestId,
+      after: { familyId: session.familyId },
+    });
+    throw new UnauthorizedError('Session has reached its maximum lifetime; please sign in again');
+  }
+
   const user = session.user;
   ensureActive(user);
 

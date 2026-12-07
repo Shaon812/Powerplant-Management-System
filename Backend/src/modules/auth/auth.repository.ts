@@ -61,6 +61,14 @@ export function findSessionById(id: string) {
   return prisma.refreshSession.findUnique({ where: { id } });
 }
 
+export function findFamilyStart(familyId: string) {
+  return prisma.refreshSession.findFirst({
+    where: { familyId },
+    orderBy: { createdAt: 'asc' },
+    select: { createdAt: true },
+  });
+}
+
 export function revokeSessionById(id: string) {
   return prisma.refreshSession.update({
     where: { id },
