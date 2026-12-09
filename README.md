@@ -3,15 +3,16 @@
 PowerPlant360 is an industry-style, role-based platform for managing the operational,
 technical, administrative, and maintenance activities of a power plant.
 
-This repository currently contains the **backend API** (`Backend/`). The Next.js frontend
-will be added in a later phase.
+This repository contains the **backend API** (`Backend/`) and the **Next.js frontend**
+(`Frontend/`).
 
 ## Repository layout
 
 ```
 Power-Plant-Management-System/
 ├── Backend/          # Express 5 + Prisma 7 + PostgreSQL API
-├── docs/             # Project-level documentation (added as modules land)
+├── Frontend/         # Next.js 16 + Tailwind + TanStack Query console
+├── .github/          # Backend and frontend CI workflows
 └── README.md
 ```
 
@@ -38,13 +39,29 @@ The API listens on `http://localhost:4000` and exposes:
 - `GET /api/v1/openapi.json` — OpenAPI 3.1 document
 - `GET /docs` — Swagger UI
 
+## Frontend quick start
+
+The frontend proxies `/api/v1/*` to the API, so both services run side by side.
+
+```bash
+cd Frontend
+npm install
+cp .env.example .env.local
+npm run dev
+# http://localhost:3000 — sign in with a seeded account
+```
+
+Seeded demo password: `PowerPlant360!Demo`. See
+[`Frontend/README.md`](Frontend/README.md) for the module map and architecture.
+
 ## Technology
 
 | Layer | Technology |
 |---|---|
 | Runtime | Node.js 22+ (developed on Node 26) |
 | Language | TypeScript 5.9 |
-| Framework | Express 5 |
+| Backend | Express 5 |
+| Frontend | Next.js 16 + React 19 + Tailwind CSS 4 + TanStack Query |
 | ORM | Prisma 7 + PostgreSQL |
 | Auth | JWT access + rotating refresh tokens, Firebase/Google identity exchange |
 | Cache/queue | Redis + BullMQ |
