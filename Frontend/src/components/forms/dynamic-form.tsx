@@ -524,9 +524,15 @@ function FieldControl({ field, form }: { field: FieldDef; form: UseFormReturn<Ro
   const { plantId } = usePlant();
   const { register, formState } = form;
   const error = formState.errors[field.name]?.message as string | undefined;
+  // Forms that let the user pick a plant (for example a work order) must scope
+  // equipment/unit/plan lookups to that plant, not to the active plant in the
+  // top bar. Otherwise a cross-plant selection is rejected by the API.
+  const watchedPlantId = form.watch("plantId");
+  const selectedPlantId =
+    typeof watchedPlantId === "string" && watchedPlantId ? watchedPlantId : plantId;
   const lookup = useLookupOptions(
     field.lookup,
-    plantId,
+    selectedPlantId,
     field.type === "lookup" || field.type === "multiselect",
   );
 
@@ -591,9 +597,23 @@ function FieldControl({ field, form }: { field: FieldDef; form: UseFormReturn<Ro
             ))}
           </Select>
         );
-      case "lookup":
+      case "lookup": {
+        const registration = register(field.name);
         return (
-          <Select {...register(field.name)} disabled={field.disabled || lookup.loading}>
+          <Select
+            {...registration}
+            disabled={field.disabled || lookup.loading}
+            onChange={(event) => {
+              registration.onChange(event);
+              if (field.name === "plantId") {
+                for (const dependent of ["unitId", "equipmentId", "maintenancePlanId"]) {
+                  if (form.getValues(dependent) !== undefined) {
+                    form.setValue(dependent, "", { shouldDirty: true, shouldValidate: false });
+                  }
+                }
+              }
+            }}
+          >
             <option value="">{lookup.loading ? "Loading…" : "Select…"}</option>
             {lookup.options.map((option) => (
               <option key={option.value} value={option.value}>
@@ -602,6 +622,7 @@ function FieldControl({ field, form }: { field: FieldDef; form: UseFormReturn<Ro
             ))}
           </Select>
         );
+      }
       case "checkbox":
         return (
           <label className="flex items-center gap-2 rounded-md border border-input bg-card px-3 py-2 text-xs">

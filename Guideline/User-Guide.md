@@ -756,6 +756,7 @@ The application validates input before saving. The rules below explain the most 
 | 429 Too many requests | The login/rate limiter is protecting the API. | Wait for the retry period, then try again. Administrators can adjust development limits. |
 | File upload fails | File is too large, storage is not configured, or your role lacks document permission. | Use a file under 25 MB; ask an administrator to check storage configuration. |
 | Validation error on save | A required or invalid value is present. | Read the message under the highlighted field and correct it. |
+| “Equipment does not belong to the specified plant” | The equipment belongs to a different plant than the plant selected in the form. | Select the correct plant first; the equipment list filters to that plant and dependent unit/equipment fields reset when the plant changes. |
 | A lookup has no options | No matching records exist, or they are outside your plant scope. | Create the referenced record first or ask for plant access. |
 | The screen feels slow | Network latency or a large list. | Refresh once, use filters and a smaller page size; report persistent slowness with the time and screen. |
 | A report is empty | Date range, plant scope or permissions. | Widen the date range, switch to All plants if allowed, or check report:read. |

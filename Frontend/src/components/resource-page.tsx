@@ -77,6 +77,11 @@ export function ResourcePage({ config }: { config: ResourceConfig }) {
     config.createFields?.length && can(config.createPermission ?? config.permission),
   );
 
+  const createDefaults = React.useMemo<Row | undefined>(() => {
+    const hasPlantField = config.createFields?.some((field) => field.name === "plantId");
+    return plantId && hasPlantField ? { plantId } : undefined;
+  }, [config.createFields, plantId]);
+
   const create = async (values: Row) => {
     setCreating(true);
     try {
@@ -220,6 +225,7 @@ export function ResourcePage({ config }: { config: ResourceConfig }) {
         {createOpen && config.createFields ? (
           <DynamicForm
             fields={config.createFields}
+            defaultValues={createDefaults}
             submitLabel={creating ? "Creating…" : "Create"}
             onCancel={() => setCreateOpen(false)}
             onSubmit={create}
