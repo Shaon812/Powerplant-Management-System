@@ -21,6 +21,11 @@ server-side enforcement.
 - **Web console:** https://powerplantmanagementsystem.vercel.app/
 - **REST API:** https://power-plant-management-system.vercel.app/
 
+## Documentation
+
+- [Complete user guide](Guideline/User-Guide.md) — every screen, module and workflow
+- [Word version](Guideline/PowerPlant360-User-Guide.docx) for printing or sharing
+
 ---
 
 ## Table of contents
