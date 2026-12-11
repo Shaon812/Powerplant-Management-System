@@ -16,6 +16,11 @@ checks a `resource:action` permission and scopes data to the plants the user may
 access. The console mirrors those rules for navigation and buttons, but never replaces
 server-side enforcement.
 
+## Live deployment
+
+- **Web console:** https://powerplantmanagementsystem.vercel.app/
+- **REST API:** https://power-plant-management-system.vercel.app/
+
 ---
 
 ## Table of contents
