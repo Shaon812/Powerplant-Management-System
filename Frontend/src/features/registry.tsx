@@ -62,7 +62,6 @@ import {
   riskAssessmentsConfig,
   safetyInspectionsConfig,
 } from "./configs/safety";
-import { documentCategoriesConfig, documentDetail, documentsConfig } from "./configs/documents";
 import { auditLogsConfig, userDetail, usersConfig } from "./configs/admin";
 import type { DetailConfig, ResourceConfig } from "./types";
 
@@ -112,9 +111,6 @@ export const RESOURCE_CONFIGS: Record<string, ResourceConfig> = {
   [correctiveActionsConfig.id]: correctiveActionsConfig,
   [permitsConfig.id]: permitsConfig,
 
-  [documentsConfig.id]: documentsConfig,
-  [documentCategoriesConfig.id]: documentCategoriesConfig,
-
   [usersConfig.id]: usersConfig,
   [auditLogsConfig.id]: auditLogsConfig,
 };
@@ -130,7 +126,6 @@ export const DETAIL_CONFIGS: Record<string, DetailConfig> = {
   [incidentDetail.id]: incidentDetail,
   [hazardDetail.id]: hazardDetail,
   [permitDetail.id]: permitDetail,
-  [documentDetail.id]: documentDetail,
   [userDetail.id]: userDetail,
 };
 

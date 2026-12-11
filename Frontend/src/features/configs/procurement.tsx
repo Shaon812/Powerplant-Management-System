@@ -431,6 +431,13 @@ export const purchaseOrdersConfig: ResourceConfig = {
   ],
   rowActions: [
     {
+      label: "Submit for approval",
+      path: (row) => `/purchase-orders/${row.id}/submit`,
+      permission: "procurement:update",
+      when: (row) => row.status === "DRAFT",
+      successMessage: "Purchase order submitted for approval",
+    },
+    {
       label: "Decision",
       path: (row) => `/purchase-orders/${row.id}/decision`,
       permission: "procurement:approve",

@@ -129,7 +129,6 @@ The left sidebar contains every section your role can access. On desktop it stay
 | Procurement | Suppliers, Requisitions, Purchase orders |
 | Safety | Incidents, Hazards, Risk assessments, Inspections, Corrective actions, Permits to work |
 | Workforce | Employees, Attendance, Leave requests, Training, Certifications, Skills |
-| Documents | Documents, Categories |
 | Administration | Users, Roles & permissions, Settings, Workflows, Audit log |
 
 > **Note:** The sidebar only lists what you may read. A hidden section is not necessarily empty — it means your account is not allowed to read it.
@@ -158,7 +157,7 @@ Most records belong to a plant. The plant switcher decides which plant the scree
 
 1. Press Ctrl + K (Windows) or Cmd + K (macOS), or select the search box in the top bar.
 2. Type at least two characters.
-3. Results are grouped by type (assets, work orders, documents, people, suppliers).
+3. Results are grouped by type (assets, work orders, people, suppliers).
 4. Select a result to open its page.
 
 Search is limited to record types and plants your role can access. If you cannot find a record that exists, check your role and active plant.
@@ -169,7 +168,7 @@ Search is limited to record types and plants your role can access. If you cannot
 - Open the bell to see recent notifications; select one to open the related record.
 - Use Mark all read to clear the unread badge.
 - Use View all notifications for the complete list.
-- Notifications are also raised by scheduled compliance checks for overdue work orders and expiring certifications or documents.
+- Notifications are also raised by scheduled compliance checks for overdue work orders and expiring certifications.
 
 ## 3.6 List pages
 
@@ -316,18 +315,7 @@ These short walkthroughs connect the modules. Exact buttons appear only when you
 4. A manager uses Decision → Approve or Reject with a comment.
 5. Attendance and employment status can then be updated as needed.
 
-## 5.7 Upload and approve a controlled document
-
-1. Open Documents and select Upload document.
-2. Enter a title, optional description, category and expiry date, and choose the file.
-3. Confirm the upload. The file becomes version 1 and appears in the list.
-4. Open the document to download the current file, upload a new version, link it to an entity, or review its version history.
-5. If submitted for approval, an approver uses Approve or Reject on the detail page.
-6. Use Archive when the document must no longer be used; archived documents cannot be edited.
-
-> **Note:** The upload limit is 25 MB per request. Allowed file names are sanitised, and SHA-256 checksums are stored for integrity.
-
-## 5.8 Onboard a new user
+## 5.7 Onboard a new user
 
 1. Open Administration → Users and select New User.
 2. Enter the work email, a temporary password, first and last name, optional phone/employee number and department.
@@ -634,31 +622,7 @@ Workforce stores employee records and the training, skills, attendance and leave
 - Record certifications with employee, name, issue/expiry dates and status.
 - Expiring and expired certifications appear in compliance notifications.
 
-## 6.10 Documents
-
-Documents is the controlled document library: procedures, drawings, manuals and certificates with versions and approvals.
-
-### Categories
-
-- Build a category tree with code, name and optional parent category.
-- Use categories to filter the document list and to organise controlled records.
-
-### Uploading a document
-
-1. Open Documents → Upload document.
-2. Enter the title, optional description, category and expiry date.
-3. Choose the file and select Upload. Keep files below 4.5 MB on the hosted deployment; self-hosted installations support up to 25 MB.
-4. The application creates the document metadata and stores the file as version 1.
-5. If submitted for approval, an approver opens the document and uses Approve or Reject.
-
-### Document detail
-
-- Download the current file, upload a new version, and view the full version history with file name, size and date.
-- Link the document to another entity by entering the entity type and ID.
-- Approve or reject a pending document; archive a document that must no longer be used.
-- The document shows its code, category, status, version, MIME type, size, expiry and approval date.
-
-## 6.11 Administration
+## 6.10 Administration
 
 Administration is for Super Administrators and authorised administrators. Every change here is security-sensitive and audited.
 
@@ -683,7 +647,7 @@ Administration is for Super Administrators and authorised administrators. Every 
 
 ### Workflows
 
-- Instances: approval workflows for work orders, documents, requisitions and permits. Open an instance to record a Decision or cancel it.
+- Instances: approval workflows for work orders, requisitions and permits. Open an instance to record a Decision or cancel it.
 - Definitions: create a reusable approval definition with a code, name, entity type, active flag and ordered steps.
 - Each step has a name, optional required permission and a final-step flag. The final step closes the workflow.
 
@@ -693,7 +657,7 @@ Administration is for Super Administrators and authorised administrators. Every 
 - Filter by entity, action or date to investigate a change.
 - Audit rows are append-only and cannot be edited or deleted, even by an administrator.
 
-## 6.12 Profile
+## 6.11 Profile
 
 Open the user menu → Profile to manage your own account.
 
@@ -717,7 +681,6 @@ The application validates input before saving. The rules below explain the most 
 | Status | Use the provided status dropdown; lifecycle actions move a record between allowed states. |
 | Drop-down lookups | The referenced record must exist and be visible in your plant scope. |
 | List rows | Add at least one row where the form requires it (for example goods receipt lines or requisition lines). |
-| Files | Documents require a title and a file. The hosted deployment accepts up to 4.5 MB per request; self-hosted installations support 25 MB. |
 
 > **Note:** If a save fails, read the message under the field. Messages are specific: they tell you whether a value is missing, invalid, duplicated or not allowed for your plant.
 
@@ -725,9 +688,9 @@ The application validates input before saving. The rules below explain the most 
 
 ## 8.1 What generates notifications
 
-- Workflow and approval events (work orders, requisitions, purchase orders, documents, permits).
+- Workflow and approval events (work orders, requisitions, purchase orders, permits).
 - Assignments and status changes that concern you.
-- Compliance scans for overdue work orders and expiring certifications or documents.
+- Compliance scans for overdue work orders and expiring certifications.
 - System messages created by administrators or background jobs.
 
 ## 8.2 Finding records
@@ -754,8 +717,6 @@ The application validates input before saving. The rules below explain the most 
 | 403 Forbidden | You are signed in but not allowed to perform the action. | Use an account with the correct role or ask an administrator. |
 | 401 / sent back to login | The session expired or was revoked. | Sign in again. If it repeats, check Profile → Active sessions. |
 | 429 Too many requests | The login/rate limiter is protecting the API. | Wait for the retry period, then try again. Administrators can adjust development limits. |
-| File upload fails | File is too large, storage is not configured, or your role lacks document permission. | Use a file under 4.5 MB on Vercel. If the message says storage is not configured, an administrator must connect a private Blob store. |
-| “Document content not found” when downloading | The file was stored on local serverless disk in an earlier deployment and no longer exists. | Configure Vercel Blob storage and upload the document again. |
 | Validation error on save | A required or invalid value is present. | Read the message under the highlighted field and correct it. |
 | “Equipment does not belong to the specified plant” | The equipment belongs to a different plant than the plant selected in the form. | Select the correct plant first; the equipment list filters to that plant and dependent unit/equipment fields reset when the plant changes. |
 | A lookup has no options | No matching records exist, or they are outside your plant scope. | Create the referenced record first or ask for plant access. |
@@ -773,7 +734,6 @@ Report the problem with: the screen name, the record code or ID, the exact messa
 - Use a unique password and a password manager where possible.
 - Sign out on shared computers; use Profile → Sign out all sessions if you forget.
 - Do not send passwords, tokens or database credentials in chat or email.
-- Upload only approved documents; controlled documents should go through the approval workflow.
 - Keep your plant scope minimal: request access only to the plants you work with.
 - Report unexpected permission changes, missing audit records or suspicious sessions to an administrator.
 
@@ -797,13 +757,9 @@ No. Operational records use statuses and cancellation instead of deletion where 
 
 Use Stock → Adjust balance with a reason. This writes an ADJUSTMENT ledger row; never edit the quantity directly.
 
-## Why does an approved document still need a new version?
-
-Uploading a new file creates a new version. If the document requires approval again, submit the new version and let an approver review it.
-
 ## Where can I download data?
 
-Reports have an Export CSV action. Documents can be downloaded from the list or the document detail page.
+Reports have an Export CSV action for the selected tab and date range.
 
 ## Can I use the application on a phone?
 
@@ -821,7 +777,6 @@ The console refreshes the session automatically once. If the refresh token is al
 | Requisition | DRAFT, SUBMITTED, APPROVED, REJECTED, CONVERTED, CANCELLED |
 | Purchase order | DRAFT, PENDING_APPROVAL, APPROVED, SENT, PARTIALLY_RECEIVED, RECEIVED, CANCELLED, CLOSED |
 | Permit to work | DRAFT, PENDING_APPROVAL, APPROVED, REJECTED, ACTIVE, CLOSED, EXPIRED, CANCELLED |
-| Document | DRAFT, PENDING_APPROVAL, APPROVED, REJECTED, ARCHIVED, EXPIRED |
 | Leave request | PENDING, APPROVED, REJECTED, CANCELLED |
 | Attendance | PRESENT, ABSENT, LATE, HALF_DAY, LEAVE, HOLIDAY |
 | Training | PLANNED, IN_PROGRESS, COMPLETED, EXPIRED, CANCELLED |
@@ -847,7 +802,6 @@ The console refreshes the session automatically once. If the refresh token is al
 | Reservation | Stock held for a future need or work order. |
 | Permit to work | A safety authorisation required before certain work starts. |
 | Corrective action | Follow-up work created from an incident, hazard or inspection. |
-| Controlled document | A document with versions, approval and expiry control. |
 | Append-only | Records that can be added but never edited or deleted. |
 | CSV | Comma-separated values file, usable in Excel. |
 | Session | A signed-in device/browser; it can be revoked from Profile. |
@@ -858,7 +812,7 @@ The console refreshes the session automatically once. If the refresh token is al
 
 1. Sign in and confirm the active plant.
 2. Check the Dashboard and notifications.
-3. Open your role's main queue: work orders, stock, requisitions, permits, leave or documents.
+3. Open your role's main queue: work orders, stock, requisitions, permits or leave.
 4. Clear or update anything that is overdue.
 
 ## Daily end / shift handover

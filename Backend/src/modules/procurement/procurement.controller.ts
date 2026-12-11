@@ -123,6 +123,11 @@ export async function updatePurchaseOrder(req: Request, res: Response): Promise<
   );
 }
 
+export async function submitPurchaseOrder(req: Request, res: Response): Promise<void> {
+  const { id } = req.validated.params as { id: string };
+  sendData(res, await service.submitPurchaseOrder(id, contextFromRequest(req)));
+}
+
 export async function decidePurchaseOrder(req: Request, res: Response): Promise<void> {
   const { id } = req.validated.params as { id: string };
   const { decision, comment } = req.validated.body as { decision: 'APPROVED' | 'REJECTED'; comment?: string };

@@ -152,6 +152,13 @@ procurementRoutes.patch(
   controller.updatePurchaseOrder,
 );
 procurementRoutes.post(
+  '/purchase-orders/:id/submit',
+  authorize('procurement:update'),
+  csrfProtection,
+  validate(procurementIdParamSchema, 'params'),
+  controller.submitPurchaseOrder,
+);
+procurementRoutes.post(
   '/purchase-orders/:id/decision',
   authorize('procurement:approve'),
   csrfProtection,

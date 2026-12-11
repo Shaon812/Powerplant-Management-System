@@ -18,7 +18,6 @@ const ALL_TYPES = [
   'equipment',
   'inventory-items',
   'work-orders',
-  'documents',
   'employees',
   'suppliers',
 ] as const;
@@ -31,7 +30,6 @@ const TYPE_PERMISSIONS: Record<SearchType, string> = {
   equipment: 'equipment:read',
   'inventory-items': 'inventory:read',
   'work-orders': 'work_order:read',
-  documents: 'document:read',
   employees: 'employee:read',
   suppliers: 'supplier:read',
 };
@@ -171,32 +169,6 @@ export async function globalSearch(actor: AuthUser, query: SearchQuery) {
             title: row.title,
             subtitle: `${row.code} · ${row.status}`,
             plantId: row.plantId,
-          })),
-        ),
-    );
-  }
-
-  if (permitted.includes('documents')) {
-    searches.push(
-      prisma.document
-        .findMany({
-          where: {
-            deletedAt: null,
-            OR: [
-              { code: contains(query.q) },
-              { title: contains(query.q) },
-              { description: contains(query.q) },
-            ],
-          },
-          select: { id: true, code: true, title: true, status: true },
-          take,
-        })
-        .then((rows) =>
-          rows.map((row) => ({
-            type: 'document',
-            id: row.id,
-            title: row.title,
-            subtitle: `${row.code} · ${row.status}`,
           })),
         ),
     );

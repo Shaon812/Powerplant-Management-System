@@ -724,6 +724,30 @@ export async function createPermit(input: CreatePermitInput, context: ServiceCon
   return permit;
 }
 
+export async function submitPermit(id: string, context: ServiceContext) {
+  const existing = await repository.findPermit(id);
+  if (!existing) throw new NotFoundError('Permit to work');
+  assertPlantAccess(context.actor, existing.plantId);
+  if (existing.status !== 'DRAFT') {
+    throw new ConflictError('Only draft permits can be submitted');
+  }
+
+  const permit = await prisma.permitToWork.update({
+    where: { id },
+    data: { status: 'PENDING_APPROVAL', version: { increment: 1 } },
+    include: repository.permitInclude,
+  });
+
+  await recordAudit({
+    ...auditMeta(context),
+    action: 'permit_to_work.submitted',
+    entityType: 'PermitToWork',
+    entityId: id,
+  });
+
+  return permit;
+}
+
 export async function decidePermit(
   id: string,
   decision: 'APPROVED' | 'REJECTED',

@@ -185,7 +185,7 @@ safetyRoutes.get(
 );
 safetyRoutes.post(
   '/permits',
-  authorize('safety:create'),
+  authorize('permit:create'),
   csrfProtection,
   validate(createPermitSchema),
   controller.createPermit,
@@ -197,8 +197,15 @@ safetyRoutes.get(
   controller.getPermit,
 );
 safetyRoutes.post(
+  '/permits/:id/submit',
+  authorize('permit:create'),
+  csrfProtection,
+  validate(safetyIdParamSchema, 'params'),
+  controller.submitPermit,
+);
+safetyRoutes.post(
   '/permits/:id/decision',
-  authorize('safety:approve'),
+  authorize('permit:approve'),
   csrfProtection,
   validate(safetyIdParamSchema, 'params'),
   validate(decidePermitSchema),
@@ -206,14 +213,14 @@ safetyRoutes.post(
 );
 safetyRoutes.post(
   '/permits/:id/activate',
-  authorize('safety:update'),
+  authorize('permit:close'),
   csrfProtection,
   validate(safetyIdParamSchema, 'params'),
   controller.activatePermit,
 );
 safetyRoutes.post(
   '/permits/:id/close',
-  authorize('safety:update'),
+  authorize('permit:close'),
   csrfProtection,
   validate(safetyIdParamSchema, 'params'),
   validate(permitActionSchema),
@@ -221,7 +228,7 @@ safetyRoutes.post(
 );
 safetyRoutes.post(
   '/permits/:id/cancel',
-  authorize('safety:update'),
+  authorize('permit:close'),
   csrfProtection,
   validate(safetyIdParamSchema, 'params'),
   validate(permitActionSchema),

@@ -41,6 +41,7 @@ export const LOOKUPS = {
   users: {
     endpoint: "/users",
     paginated: true,
+    plantScoped: true,
     label: (row) => `${short(row.firstName)} ${short(row.lastName)} · ${short(row.email)}`,
   },
   departments: {
@@ -110,11 +111,6 @@ export const LOOKUPS = {
     endpoint: "/maintenance-plans",
     paginated: true,
     plantScoped: true,
-    label: (row) => `${short(row.code)} — ${short(row.name)}`,
-  },
-  documentCategories: {
-    endpoint: "/document-categories",
-    paginated: false,
     label: (row) => `${short(row.code)} — ${short(row.name)}`,
   },
   skills: {

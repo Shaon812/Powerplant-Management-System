@@ -638,6 +638,28 @@ export async function updatePurchaseOrder(
   return serializePurchaseOrder(purchaseOrder);
 }
 
+export async function submitPurchaseOrder(id: string, context: ServiceContext) {
+  const existing = await assertPurchaseOrderPlant(context.actor, id);
+  if (existing.status !== 'DRAFT') {
+    throw new ConflictError('Only draft purchase orders can be submitted');
+  }
+
+  const purchaseOrder = await prisma.purchaseOrder.update({
+    where: { id },
+    data: { status: 'PENDING_APPROVAL' },
+    include: repository.purchaseOrderInclude,
+  });
+
+  await recordAudit({
+    ...auditMeta(context),
+    action: 'purchase_order.submitted',
+    entityType: 'PurchaseOrder',
+    entityId: id,
+  });
+
+  return serializePurchaseOrder(purchaseOrder);
+}
+
 export async function decidePurchaseOrder(
   id: string,
   decision: 'APPROVED' | 'REJECTED',

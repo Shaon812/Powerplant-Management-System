@@ -2,7 +2,7 @@
 
 PowerPlant360 is a role-based, plant-scoped management platform for power plants. It
 covers day-to-day operations, maintenance, inventory, procurement, workforce, safety,
-documents, reporting and platform administration in one web console.
+reporting and platform administration in one web console.
 
 The repository contains two independently deployable applications:
 
@@ -73,8 +73,6 @@ server-side enforcement.
   certification expiry tracking.
 - **Safety** — incidents, hazards, risk assessments (likelihood × severity), safety
   inspections, corrective actions and permits to work.
-- **Documents** — category tree, controlled documents, versions, approval decisions,
-  entity links and binary content storage with SHA-256 checksums.
 - **Platform** — per-user notifications, global search, system settings, generic
   approval workflows, operational reports and an append-only audit log.
 - **Console** — plant switcher, permission-aware navigation, `⌘K` search, notification

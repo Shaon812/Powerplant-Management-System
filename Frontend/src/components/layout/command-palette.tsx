@@ -18,7 +18,6 @@ const TYPE_ROUTES: Record<string, (id: string) => string> = {
   equipment: (id) => `/assets/equipment/${id}`,
   "inventory-item": () => `/inventory/items`,
   "work-order": (id) => `/maintenance/work-orders/${id}`,
-  document: (id) => `/documents/${id}`,
   employee: (id) => `/workforce/employees/${id}`,
   supplier: (id) => `/procurement/suppliers/${id}`,
 };
@@ -72,7 +71,7 @@ export function CommandPalette({
   };
 
   return (
-    <Dialog open={open} onClose={onClose} title="Global search" description="Search assets, work orders, documents, people and suppliers.">
+    <Dialog open={open} onClose={onClose} title="Global search" description="Search assets, work orders, people and suppliers.">
       <div className="space-y-4">
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />

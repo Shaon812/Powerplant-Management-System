@@ -44,6 +44,7 @@ export const shiftDefinitionsConfig: ResourceConfig = {
     },
   ],
   createFields: [
+    { name: "plantId", label: "Plant", type: "lookup", lookup: "plants", required: true },
     { name: "code", label: "Shift code", required: true, placeholder: "A" },
     { name: "name", label: "Shift name", required: true, placeholder: "Morning" },
     { name: "startTime", label: "Start time", required: true, placeholder: "06:00" },
@@ -96,6 +97,7 @@ export const shiftAssignmentsConfig: ResourceConfig = {
     { key: "notes", header: "Notes", render: (row) => text(row, "notes") },
   ],
   createFields: [
+    { name: "plantId", label: "Plant", type: "lookup", lookup: "plants", required: true },
     {
       name: "shiftDefinitionId",
       label: "Shift",
@@ -154,6 +156,7 @@ export const shiftLogsConfig: ResourceConfig = {
     { key: "createdAt", header: "Logged", render: (row) => formatDate(row.createdAt, "dd MMM HH:mm") },
   ],
   createFields: [
+    { name: "plantId", label: "Plant", type: "lookup", lookup: "plants", required: true },
     {
       name: "shiftDefinitionId",
       label: "Shift",
@@ -203,6 +206,7 @@ export const generationConfig: ResourceConfig = {
     },
   ],
   createFields: [
+    { name: "plantId", label: "Plant", type: "lookup", lookup: "plants", required: true },
     { name: "unitId", label: "Unit", type: "lookup", lookup: "units", required: true },
     { name: "source", label: "Source", type: "select", options: generationSources, defaultValue: "MANUAL" },
     { name: "intervalStart", label: "Interval start", type: "datetime", required: true },
@@ -254,6 +258,7 @@ export const outagesConfig: ResourceConfig = {
     { key: "status", header: "Status", render: (row) => <StatusBadge value={row.status} /> },
   ],
   createFields: [
+    { name: "plantId", label: "Plant", type: "lookup", lookup: "plants", required: true },
     { name: "unitId", label: "Unit", type: "lookup", lookup: "units", required: true },
     { name: "type", label: "Outage type", type: "select", options: OUTAGE_TYPES, required: true },
     { name: "plannedStart", label: "Planned start", type: "datetime", required: true },
@@ -308,6 +313,7 @@ export const operationalEventsConfig: ResourceConfig = {
     },
   ],
   createFields: [
+    { name: "plantId", label: "Plant", type: "lookup", lookup: "plants", required: true },
     { name: "unitId", label: "Unit", type: "lookup", lookup: "units" },
     { name: "type", label: "Event type", required: true, placeholder: "Trip, alarm, abnormal reading…" },
     { name: "severity", label: "Severity", type: "select", options: SEVERITIES, defaultValue: "MEDIUM" },

@@ -124,6 +124,26 @@ function buildSchema(fields: FieldDef[]) {
       : base.optional().or(z.literal(""));
   }
 
+  const anyGroups = fields.filter((field) => field.requiredAny?.length);
+  if (anyGroups.length > 0) {
+    return z.object(shape).superRefine((values, ctx) => {
+      for (const field of anyGroups) {
+        const group = field.requiredAny ?? [];
+        const filled = group.some((name) => {
+          const value = (values as Row)[name];
+          return typeof value === "string" ? value.trim().length > 0 : value !== undefined && value !== null;
+        });
+        if (!filled) {
+          ctx.addIssue({
+            code: "custom",
+            path: [field.name],
+            message: field.requiredAnyMessage ?? field.help ?? `Select at least one of: ${group.join(", ")}`,
+          });
+        }
+      }
+    });
+  }
+
   return z.object(shape);
 }
 

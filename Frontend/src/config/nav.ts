@@ -13,7 +13,6 @@ import {
   ClipboardList,
   Cog,
   Factory,
-  FileText,
   Gauge,
   HardHat,
   Layers,
@@ -223,18 +222,6 @@ export const NAV_SECTIONS: NavSection[] = [
         permission: "employee:read",
       },
       { label: "Skills", href: "/workforce/skills", icon: Layers, permission: "employee:read" },
-    ],
-  },
-  {
-    label: "Documents",
-    items: [
-      { label: "Documents", href: "/documents", icon: FileText, permission: "document:read" },
-      {
-        label: "Categories",
-        href: "/documents/categories",
-        icon: Layers,
-        permission: "document:read",
-      },
     ],
   },
   {

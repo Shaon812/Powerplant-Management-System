@@ -339,7 +339,15 @@ export const correctiveActionsConfig: ResourceConfig = {
     { key: "status", header: "Status", render: (row) => <StatusBadge value={row.status} /> },
   ],
   createFields: [
-    { name: "incidentId", label: "Incident", type: "lookup", lookup: "incidents" },
+    {
+      name: "incidentId",
+      label: "Incident",
+      type: "lookup",
+      lookup: "incidents",
+      requiredAny: ["incidentId", "hazardId"],
+      requiredAnyMessage: "Select an incident or a hazard for this corrective action.",
+      help: "Choose the incident or hazard this action responds to.",
+    },
     { name: "hazardId", label: "Hazard", type: "lookup", lookup: "hazards" },
     { name: "assignedToId", label: "Assigned to", type: "lookup", lookup: "users" },
     { name: "dueAt", label: "Due date", type: "date" },
@@ -373,7 +381,7 @@ export const permitsConfig: ResourceConfig = {
   description: "High-risk work authorisation with validity windows.",
   endpoint: "/permits",
   permission: "safety:read",
-  createPermission: "safety:create",
+  createPermission: "permit:create",
   createTitle: "Permit",
   plantScoped: true,
   rowHref: (row) => `/safety/permits/${row.id}`,
@@ -402,6 +410,13 @@ export const permitsConfig: ResourceConfig = {
   ],
   rowActions: [
     {
+      label: "Submit for approval",
+      path: (row) => `/permits/${row.id}/submit`,
+      permission: "safety:update",
+      when: (row) => row.status === "DRAFT",
+      successMessage: "Permit submitted for approval",
+    },
+    {
       label: "Decision",
       path: (row) => `/permits/${row.id}/decision`,
       permission: "permit:approve",
@@ -423,7 +438,7 @@ export const permitsConfig: ResourceConfig = {
     {
       label: "Activate permit",
       path: (row) => `/permits/${row.id}/activate`,
-      permission: "permit:approve",
+      permission: "permit:close",
       when: (row) => row.status === "APPROVED",
       bodyFields: [{ name: "comment", label: "Note", type: "textarea", span: 2 }],
     },
@@ -431,7 +446,7 @@ export const permitsConfig: ResourceConfig = {
       label: "Close permit",
       path: (row) => `/permits/${row.id}/close`,
       permission: "permit:close",
-      when: (row) => row.status === "ACTIVE",
+      when: (row) => ["ACTIVE", "APPROVED"].includes(row.status),
       bodyFields: [{ name: "comment", label: "Close-out note", type: "textarea", span: 2 }],
       variant: "default",
     },

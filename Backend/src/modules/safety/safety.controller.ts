@@ -150,6 +150,10 @@ export async function createPermit(req: Request, res: Response): Promise<void> {
   sendCreated(res, await service.createPermit(req.validated.body as CreatePermitInput, contextFromRequest(req)));
 }
 
+export async function submitPermit(req: Request, res: Response): Promise<void> {
+  sendData(res, await service.submitPermit(paramId(req), contextFromRequest(req)));
+}
+
 export async function decidePermit(req: Request, res: Response): Promise<void> {
   const { decision } = req.validated.body as { decision: 'APPROVED' | 'REJECTED' };
   sendData(res, await service.decidePermit(paramId(req), decision, contextFromRequest(req)));

@@ -44,6 +44,10 @@ export interface FieldDef {
   itemLabel?: string;
   /** For `repeater`, `stringlist`: label of the add button, e.g. "Add task". */
   addLabel?: string;
+  /** Validate that at least one of these field names is filled (e.g. incident OR hazard). */
+  requiredAny?: string[];
+  /** Validation message used with `requiredAny`. */
+  requiredAnyMessage?: string;
 }
 
 export interface ColumnDef {
