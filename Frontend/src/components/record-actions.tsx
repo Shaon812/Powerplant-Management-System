@@ -4,7 +4,7 @@ import * as React from "react";
 import { MoreHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
-import { ApiError, apiDelete, apiPatch, apiPost, apiPut } from "@/lib/api";
+import { apiDelete, apiPatch, apiPost, apiPut, formatApiError } from "@/lib/api";
 import { useAuth } from "@/providers/auth-provider";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -71,7 +71,7 @@ function useActionController(row: Row) {
         await queryClient.invalidateQueries();
       } catch (error) {
         toast.error(
-          error instanceof ApiError ? error.message : "The action could not be completed.",
+          formatApiError(error, "The action could not be completed."),
         );
       } finally {
         setBusy(false);

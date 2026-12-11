@@ -4,7 +4,7 @@ import * as React from "react";
 import { Plus, RefreshCw, Search, SlidersHorizontal, X } from "lucide-react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ApiError, apiGet, apiList, apiPost, type QueryValue } from "@/lib/api";
+import { apiGet, apiList, apiPost, formatApiError, type QueryValue } from "@/lib/api";
 import type { Row, PaginationMeta } from "@/lib/types";
 import { useAuth } from "@/providers/auth-provider";
 import { usePlant } from "@/providers/plant-provider";
@@ -91,7 +91,7 @@ export function ResourcePage({ config }: { config: ResourceConfig }) {
       setPage(1);
       await queryClient.invalidateQueries();
     } catch (error) {
-      toast.error(error instanceof ApiError ? error.message : "Could not create the record.");
+      toast.error(formatApiError(error, "Could not create the record."));
       throw error;
     } finally {
       setCreating(false);

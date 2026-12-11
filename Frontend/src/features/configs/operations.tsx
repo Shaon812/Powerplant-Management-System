@@ -47,8 +47,8 @@ export const shiftDefinitionsConfig: ResourceConfig = {
     { name: "plantId", label: "Plant", type: "lookup", lookup: "plants", required: true },
     { name: "code", label: "Shift code", required: true, placeholder: "A" },
     { name: "name", label: "Shift name", required: true, placeholder: "Morning" },
-    { name: "startTime", label: "Start time", required: true, placeholder: "06:00" },
-    { name: "endTime", label: "End time", required: true, placeholder: "14:00" },
+    { name: "startTime", label: "Start time", type: "time", required: true },
+    { name: "endTime", label: "End time", type: "time", required: true },
     { name: "isActive", label: "Active", type: "checkbox", defaultValue: true, span: 2 },
   ],
 };

@@ -55,6 +55,16 @@ function extractFieldErrors(errors: unknown): Record<string, string[]> {
   return fieldErrors as Record<string, string[]>;
 }
 
+/** Formats an API error with field-level validation details when present. */
+export function formatApiError(error: unknown, fallback = "The request could not be completed."): string {
+  if (!(error instanceof ApiError)) return fallback;
+  const details = Object.entries(error.fieldErrors).flatMap(([field, messages]) =>
+    messages.map((message) => `${field}: ${message}`),
+  );
+  if (details.length > 0) return `${error.message} — ${details.slice(0, 4).join("; ")}`;
+  return error.message;
+}
+
 export function readCookie(name: string): string | undefined {
   if (typeof document === "undefined") return undefined;
   const prefix = `${name}=`;

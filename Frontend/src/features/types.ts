@@ -10,6 +10,7 @@ export type FieldType =
   | "number"
   | "date"
   | "datetime"
+  | "time"
   | "select"
   | "lookup"
   | "checkbox"

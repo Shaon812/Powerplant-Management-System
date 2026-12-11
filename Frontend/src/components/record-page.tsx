@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Pencil } from "lucide-react";
 import { toast } from "sonner";
-import { ApiError, apiGet, apiPatch } from "@/lib/api";
+import { apiGet, apiPatch, formatApiError } from "@/lib/api";
 import { useAuth } from "@/providers/auth-provider";
 import type { Row } from "@/lib/types";
 import { Button } from "@/components/ui/button";
@@ -90,7 +90,7 @@ export function RecordPage({ config, recordId }: { config: DetailConfig; recordI
       setEditOpen(false);
       refresh();
     } catch (error) {
-      toast.error(error instanceof ApiError ? error.message : "Could not save changes.");
+      toast.error(formatApiError(error, "Could not save changes."));
       throw error;
     }
   };

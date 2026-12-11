@@ -606,6 +606,8 @@ function FieldControl({ field, form }: { field: FieldDef; form: UseFormReturn<Ro
         return <Input type="date" {...register(field.name)} disabled={field.disabled} />;
       case "datetime":
         return <Input type="datetime-local" {...register(field.name)} disabled={field.disabled} />;
+      case "time":
+        return <Input type="time" {...register(field.name)} disabled={field.disabled} />;
       case "select":
         return (
           <Select {...register(field.name)} disabled={field.disabled}>
