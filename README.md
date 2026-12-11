@@ -283,12 +283,22 @@ is a standard Next.js 16 project.
 1. In Vercel, **Add New → Project**, import this repository.
 2. Set **Root Directory** to `Backend`.
 3. Framework preset: **Other**.
-4. Build command is defined in `Backend/vercel.json`:
-   ```bash
-   npx prisma generate && npm run build && npx prisma migrate deploy
+4. Leave the Vercel **Build Command** and **Output Directory** empty. `Backend/vercel.json`
+   explicitly builds `api/index.ts` with the `@vercel/node` builder, so Vercel does not
+   look for a static `public` directory:
+   ```json
+   {
+     "builds": [{ "src": "api/index.ts", "use": "@vercel/node" }],
+     "routes": [{ "src": "/(.*)", "dest": "api/index.ts" }]
+   }
    ```
-   Install command: `npm install`.
-5. Add the environment variables for **Production** (and Preview if needed):
+5. Apply migrations once from your machine before the first deploy (and after schema
+   changes). This uses the **direct** `DATABASE_URL`:
+   ```bash
+   cd Backend
+   npm run prisma:deploy
+   ```
+6. Add the environment variables for **Production** (and Preview if needed):
 
    | Variable | Value |
    | --- | --- |
@@ -307,8 +317,7 @@ is a standard Next.js 16 project.
    | `DOCUMENT_STORAGE_DRIVER` | `vercel-blob` (see [section 5](#5-document-storage-on-vercel)) |
    | `FIREBASE_PROJECT_ID`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | if social login is used |
 
-6. Deploy. The first build applies Prisma migrations to `DATABASE_URL`, which creates
-   the schema. Then seed once from your machine or a one-off environment:
+7. Deploy, then seed once from your machine or a one-off environment:
    ```bash
    cd Backend
    npm run db:seed
@@ -316,7 +325,7 @@ is a standard Next.js 16 project.
    The seed refuses to run with `NODE_ENV=production` unless
    `SEED_ALLOW_PRODUCTION=true`; it is intended for demo environments only.
 
-7. Verify:
+8. Verify:
    - `https://<backend>/api/v1/health/live`
    - `https://<backend>/api/v1/health/ready`
    - `https://<backend>/docs`
@@ -326,9 +335,8 @@ is a standard Next.js 16 project.
 > between function and database dominates response time. Select the same region for
 > the frontend project so the server-side proxy hop is short.
 
-> **Migrations on every deploy:** if you prefer to run migrations manually, remove
-> `&& npx prisma migrate deploy` from `Backend/vercel.json` and run
-> `npm run prisma:deploy` from CI or your machine.
+> **Migrations:** the Vercel build does **not** run database migrations. Run
+> `npm run prisma:deploy` before deploying a schema change (or add it to CI).
 
 ### 3. Deploy the frontend
 
@@ -598,7 +606,8 @@ work-order lifecycle path.
 | Document upload fails on Vercel | Set `DOCUMENT_STORAGE_DRIVER=vercel-blob` and connect a private Blob store. |
 | Background notifications never leave the outbox | Configure the cron endpoint/scheduler and `CRON_SECRET`; locally start `npm run dev:worker`. |
 | Prisma `P1001` / connection timeout | Verify `DATABASE_URL` is the direct host and `APP_DATABASE_URL` the pooled host; check the database is awake. |
-| `prisma migrate deploy` fails during build | Run migrations manually from your machine and remove that step from `Backend/vercel.json`. |
+| `STATIC_BUILD_NO_OUT_DIR` / “No Output Directory named public” | Vercel treated the backend as a static site. Keep `Backend/vercel.json` (it builds `api/index.ts` with `@vercel/node`), set Root Directory to `Backend`, and clear any custom Output Directory in project settings. |
+| `prisma migrate deploy` fails | Run migrations manually from your machine before deploying; the Vercel build does not run them. |
 
 ---
 
