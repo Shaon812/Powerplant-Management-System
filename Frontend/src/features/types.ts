@@ -13,7 +13,10 @@ export type FieldType =
   | "select"
   | "lookup"
   | "checkbox"
-  | "json";
+  | "json"
+  | "multiselect"
+  | "stringlist"
+  | "repeater";
 
 export interface SelectOption {
   value: string;
@@ -35,6 +38,12 @@ export interface FieldDef {
   max?: number;
   step?: number;
   disabled?: boolean;
+  /** For `repeater`: the fields rendered for each row. */
+  itemFields?: FieldDef[];
+  /** For `repeater`, `stringlist`: singular noun used in labels, e.g. "Task". */
+  itemLabel?: string;
+  /** For `repeater`, `stringlist`: label of the add button, e.g. "Add task". */
+  addLabel?: string;
 }
 
 export interface ColumnDef {

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { Plus, RefreshCw, Search, SlidersHorizontal, X } from "lucide-react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ApiError, apiGet, apiList, apiPost, type QueryValue } from "@/lib/api";
 import type { Row, PaginationMeta } from "@/lib/types";
@@ -52,6 +52,7 @@ export function ResourcePage({ config }: { config: ResourceConfig }) {
 
   const listQuery = useQuery({
     queryKey: [config.id, query],
+    placeholderData: keepPreviousData,
     queryFn: async (): Promise<{ items: Row[]; meta?: PaginationMeta }> => {
       if (config.paginated === false) {
         const payload = await apiGet<{ data: Row[] }>(config.endpoint, query);

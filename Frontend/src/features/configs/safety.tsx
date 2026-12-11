@@ -283,10 +283,21 @@ export const safetyInspectionsConfig: ResourceConfig = {
     { name: "scheduledAt", label: "Scheduled at", type: "datetime", required: true },
     {
       name: "checklist",
-      label: "Checklist (JSON)",
-      type: "json",
+      label: "Inspection checklist",
+      type: "repeater",
       span: 2,
-      help: 'Example: [{"item":"Fire extinguishers accessible","required":true}]',
+      itemLabel: "Checklist item",
+      addLabel: "Add checklist item",
+      itemFields: [
+        {
+          name: "item",
+          label: "Check",
+          required: true,
+          span: 2,
+          placeholder: "Fire extinguishers accessible",
+        },
+        { name: "required", label: "Mandatory check", type: "checkbox" },
+      ],
     },
   ],
   rowActions: [
@@ -297,7 +308,14 @@ export const safetyInspectionsConfig: ResourceConfig = {
       when: (row) => row.status !== "COMPLETED",
       bodyFields: [
         { name: "findings", label: "Findings", type: "textarea", required: true, span: 2 },
-        { name: "checklist", label: "Checklist (JSON)", type: "json", span: 2 },
+        {
+          name: "checklist",
+          label: "Checklist items verified",
+          type: "stringlist",
+          span: 2,
+          itemLabel: "Verified item",
+          addLabel: "Add verified item",
+        },
       ],
     },
   ],

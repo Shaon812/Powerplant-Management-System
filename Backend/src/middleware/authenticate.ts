@@ -30,6 +30,7 @@ export const authenticate: RequestHandler = async (req, _res, next) => {
       userId: true,
       revokedAt: true,
       expiresAt: true,
+      user: { include: userAccessInclude },
     },
   });
 
@@ -42,12 +43,14 @@ export const authenticate: RequestHandler = async (req, _res, next) => {
     throw new UnauthorizedError('Session is no longer valid');
   }
 
-  const user = await prisma.user.findFirst({
-    where: { id: claims.sub, deletedAt: null },
-    include: userAccessInclude,
-  });
+  const user = session.user;
 
-  if (!user || user.status !== 'ACTIVE' || user.tokenVersion !== claims.ver) {
+  if (
+    !user ||
+    user.deletedAt !== null ||
+    user.status !== 'ACTIVE' ||
+    user.tokenVersion !== claims.ver
+  ) {
     throw new UnauthorizedError('Account is not active');
   }
 

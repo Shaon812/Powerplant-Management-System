@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, stat, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { del, get, head, put } from '@vercel/blob';
 import { env } from '../config/env.ts';
 
 export interface StoredDocumentFile {
@@ -15,9 +16,14 @@ export interface DocumentFileContent {
 }
 
 const root = path.resolve(env.DOCUMENT_STORAGE_DIR);
+const usesBlob = env.DOCUMENT_STORAGE_DRIVER === 'vercel-blob';
 
 export function storageRoot(): string {
-  return root;
+  return usesBlob ? 'vercel-blob://documents' : root;
+}
+
+export function storageDriver(): 'local' | 'vercel-blob' {
+  return usesBlob ? 'vercel-blob' : 'local';
 }
 
 function safeFileName(fileName: string): string {
@@ -52,8 +58,19 @@ export async function storeDocumentFile(input: {
     `v${input.version}`,
     `${checksum.slice(0, 12)}-${fileName}`,
   );
-  const absolute = absolutePath(storageKey);
 
+  if (usesBlob) {
+    await put(storageKey, input.content, {
+      access: 'private',
+      addRandomSuffix: false,
+      // Avoid overwriting history if the same checksum is uploaded twice.
+      allowOverwrite: true,
+      contentType: 'application/octet-stream',
+    });
+    return { storageKey, sizeBytes: input.content.length, checksum };
+  }
+
+  const absolute = absolutePath(storageKey);
   await mkdir(path.dirname(absolute), { recursive: true });
   await writeFile(absolute, input.content);
 
@@ -61,12 +78,30 @@ export async function storeDocumentFile(input: {
 }
 
 export async function readDocumentFile(storageKey: string): Promise<DocumentFileContent> {
+  if (usesBlob) {
+    const result = await get(storageKey, { access: 'private' });
+    if (!result || result.statusCode !== 200 || !result.stream) {
+      throw new Error('Stored document file was not found');
+    }
+    const buffer = Buffer.from(await new Response(result.stream).arrayBuffer());
+    return { buffer, sizeBytes: buffer.length };
+  }
+
   const absolute = absolutePath(storageKey);
   const buffer = await readFile(absolute);
   return { buffer, sizeBytes: buffer.length };
 }
 
 export async function documentFileExists(storageKey: string): Promise<boolean> {
+  if (usesBlob) {
+    try {
+      await head(storageKey);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   try {
     const info = await stat(absolutePath(storageKey));
     return info.isFile();
@@ -76,6 +111,15 @@ export async function documentFileExists(storageKey: string): Promise<boolean> {
 }
 
 export async function deleteStoredDocumentFile(storageKey: string): Promise<void> {
+  if (usesBlob) {
+    try {
+      await del(storageKey);
+    } catch {
+      // Best-effort cleanup; a missing blob is already the desired end state.
+    }
+    return;
+  }
+
   try {
     await unlink(absolutePath(storageKey));
   } catch {

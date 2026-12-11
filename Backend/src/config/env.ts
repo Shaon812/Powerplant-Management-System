@@ -42,8 +42,13 @@ const envSchema = z.object({
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
 
-  // Document binary storage (local filesystem driver).
+  // Document binary storage. `local` writes to DOCUMENT_STORAGE_DIR; `vercel-blob`
+  // uses a private Vercel Blob store (required on Vercel, which has no persistent disk).
+  DOCUMENT_STORAGE_DRIVER: z.enum(['local', 'vercel-blob']).default('local'),
   DOCUMENT_STORAGE_DIR: z.string().min(1).default('storage/documents'),
+
+  // Shared secret for Vercel Cron / external schedulers calling /internal/jobs/*.
+  CRON_SECRET: z.string().min(16).optional(),
 
   // Outbound email (optional; EMAIL notifications stay in the outbox when unset).
   SMTP_HOST: z.string().min(1).optional(),

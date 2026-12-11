@@ -1,4 +1,5 @@
 import express, { type Express } from 'express';
+import compression from 'compression';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -34,6 +35,7 @@ import { settingRoutes } from './modules/settings/settings.routes.ts';
 import { workflowRoutes } from './modules/workflows/workflows.routes.ts';
 import { searchRoutes } from './modules/search/search.routes.ts';
 import { reportRoutes } from './modules/reports/reports.routes.ts';
+import { jobRoutes } from './modules/jobs/jobs.routes.ts';
 
 export async function createApp(): Promise<Express> {
   const app = express();
@@ -56,6 +58,7 @@ export async function createApp(): Promise<Express> {
     }),
   );
   app.use(helmet());
+  app.use(compression());
   app.use(
     cors({
       origin: env.CORS_ORIGINS,
@@ -78,6 +81,7 @@ export async function createApp(): Promise<Express> {
   app.use('/docs', swaggerUi.serve, swaggerUi.setup(openapiDocument));
 
   app.use('/api/v1/health', healthRoutes);
+  app.use('/api/v1/internal/jobs', jobRoutes);
   app.use('/api/v1/auth', rateLimiters.auth, authRoutes);
   app.use('/api/v1/users', userRoutes);
   app.use('/api/v1/rbac', rbacRoutes);

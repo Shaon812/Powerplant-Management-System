@@ -12,6 +12,22 @@ import type { Row } from "@/lib/types";
 const roleCodes = (row: Row): string[] =>
   asArray<Row>(row.roles).map((entry) => String(entry.role?.code ?? entry.code ?? "")).filter(Boolean);
 
+const ROLE_OPTIONS = [
+  { value: "SUPER_ADMIN", label: "Super Administrator" },
+  { value: "PLANT_MANAGER", label: "Plant Manager" },
+  { value: "OPERATIONS_MANAGER", label: "Operations Manager" },
+  { value: "SHIFT_SUPERVISOR", label: "Shift Supervisor" },
+  { value: "OPERATOR", label: "Operator" },
+  { value: "MAINTENANCE_MANAGER", label: "Maintenance Manager" },
+  { value: "MAINTENANCE_ENGINEER", label: "Maintenance Engineer" },
+  { value: "TECHNICIAN", label: "Technician" },
+  { value: "INVENTORY_MANAGER", label: "Inventory Manager" },
+  { value: "PROCUREMENT_OFFICER", label: "Procurement Officer" },
+  { value: "SAFETY_OFFICER", label: "Safety Officer" },
+  { value: "HR_OFFICER", label: "HR Officer" },
+  { value: "AUDITOR", label: "Auditor" },
+];
+
 export const usersConfig: ResourceConfig = {
   id: "users",
   title: "Users",
@@ -70,18 +86,20 @@ export const usersConfig: ResourceConfig = {
     { name: "status", label: "Status", type: "select", options: USER_STATUSES, defaultValue: "ACTIVE" },
     {
       name: "roleCodes",
-      label: "Role codes (JSON)",
-      type: "json",
+      label: "Roles",
+      type: "multiselect",
       required: true,
       span: 2,
-      help: 'Example: ["OPERATOR"] or ["PLANT_MANAGER","AUDITOR"]',
+      options: ROLE_OPTIONS,
+      help: "Choose one or more roles. The user receives the combined permissions of every selected role.",
     },
     {
       name: "plantIds",
-      label: "Plant scope (JSON)",
-      type: "json",
+      label: "Plant access",
+      type: "multiselect",
+      lookup: "plants",
       span: 2,
-      help: 'Example: ["<plant-uuid>"] — super admins bypass plant scope.',
+      help: "Choose the plants this user can work with. Super administrators always see all plants. Leaving this empty means the user cannot see plant data.",
     },
     { name: "mustChangePassword", label: "Require password change at next login", type: "checkbox", span: 2, defaultValue: true },
   ],
@@ -112,14 +130,16 @@ export const userDetail: DetailConfig = {
       method: "PUT",
       permission: "user:update",
       path: (row) => `/users/${row.id}/roles`,
+      bodyDefaults: (row) => ({ roleCodes: roleCodes(row) }),
       bodyFields: [
         {
           name: "roleCodes",
-          label: "Role codes (JSON)",
-          type: "json",
+          label: "Roles",
+          type: "multiselect",
           required: true,
           span: 2,
-          help: 'Example: ["OPERATOR"]',
+          options: ROLE_OPTIONS,
+          help: "Select every role this user should keep. Replaces the current roles.",
         },
       ],
       successMessage: "Roles updated",
@@ -129,14 +149,19 @@ export const userDetail: DetailConfig = {
       method: "PUT",
       permission: "user:update",
       path: (row) => `/users/${row.id}/plants`,
+      bodyDefaults: (row) => ({
+        plantIds: asArray<Row>(row.plants)
+          .map((plant) => String(plant.id ?? ""))
+          .filter(Boolean),
+      }),
       bodyFields: [
         {
           name: "plantIds",
-          label: "Plant IDs (JSON)",
-          type: "json",
-          required: true,
+          label: "Plant access",
+          type: "multiselect",
+          lookup: "plants",
           span: 2,
-          help: 'Example: ["<plant-uuid>"]',
+          help: "Select every plant this user should keep access to. Replaces the current plant scope.",
         },
       ],
       successMessage: "Plant scope updated",
