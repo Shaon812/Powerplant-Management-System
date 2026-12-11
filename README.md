@@ -420,6 +420,15 @@ after authentication; no public document URLs are exposed. Locally
 (`DOCUMENT_STORAGE_DRIVER=local`) files live under `Backend/storage/documents`, which
 is git-ignored.
 
+On Vercel the API never falls back to the local disk: a connected Blob store is
+detected automatically, and if none is available the upload fails with a clear
+configuration message. `/api/v1/health/ready` reports the active
+`documentStorage` driver and whether it is configured.
+
+> **Vercel request size:** Vercel Functions accept request bodies up to **4.5 MB**.
+> The application's 25 MB document limit applies to self-hosted deployments; on
+> Vercel, keep uploads below 4.5 MB or move to direct browser-to-Blob uploads.
+
 ### 6. Deployment checklist
 
 - [ ] `DATABASE_URL` is the direct Neon URL; `APP_DATABASE_URL` is the pooled URL.
@@ -613,7 +622,8 @@ work-order lifecycle path.
 | Login works but cookies disappear in production | Set `COOKIE_SECURE=true`, `TRUST_PROXY=true`, keep `COOKIE_DOMAIN` empty, and use HTTPS for both apps. |
 | CORS error on login | Add the exact frontend origin to `CORS_ORIGINS` and redeploy the backend. |
 | `401` immediately after deploy | Confirm the backend and frontend use the same public URLs and that the frontend proxy points at the backend. |
-| Document upload fails on Vercel | Set `DOCUMENT_STORAGE_DRIVER=vercel-blob` and connect a private Blob store. |
+| Document upload fails on Vercel / “Document content not found” | Connect a **private** Vercel Blob store to the backend project, set `DOCUMENT_STORAGE_DRIVER=vercel-blob`, and redeploy. Files written to local disk on serverless are lost. Existing broken documents must be uploaded again. |
+| Upload larger than 4.5 MB fails on Vercel | Vercel Functions cap request bodies at 4.5 MB; use a smaller file or direct Blob uploads. |
 | Background notifications never leave the outbox | Configure the cron endpoint/scheduler and `CRON_SECRET`; locally start `npm run dev:worker`. |
 | Prisma `P1001` / connection timeout | Verify `DATABASE_URL` is the direct host and `APP_DATABASE_URL` the pooled host; check the database is awake. |
 | `STATIC_BUILD_NO_OUT_DIR` / “No Output Directory named public” | Vercel treated the backend as a static site. Keep `Backend/vercel.json` (it builds `api/index.ts` with `@vercel/node`), set Root Directory to `Backend`, and clear any custom Output Directory in project settings. |

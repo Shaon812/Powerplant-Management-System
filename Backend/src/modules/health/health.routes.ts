@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { prisma } from '../../lib/prisma.ts';
 import { pingRedis } from '../../lib/redis.ts';
+import { documentStorageStatus } from '../../lib/storage.ts';
 
 export const healthRoutes = Router();
 
@@ -18,5 +19,6 @@ healthRoutes.get('/ready', async (_req, res) => {
   res.status(ready ? 200 : 503).json({
     status: ready ? 'ready' : 'degraded',
     checks: { database, redis },
+    documentStorage: documentStorageStatus(),
   });
 });

@@ -4,7 +4,7 @@ import * as React from "react";
 import { Download, Plus, Search, Upload } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ApiError, apiBlob, apiList, apiPost, apiUpload, downloadBlob } from "@/lib/api";
+import { ApiError, apiBlob, apiDelete, apiList, apiPost, apiUpload, downloadBlob } from "@/lib/api";
 import type { Row } from "@/lib/types";
 import { useAuth } from "@/providers/auth-provider";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
@@ -69,6 +69,7 @@ export default function DocumentsPage() {
       return;
     }
     setBusy(true);
+    let createdId: string | undefined;
     try {
       const key = `uploads/${crypto.randomUUID()}/${file.name}`;
       const created = await apiPost<{ data: { id: string } }>("/documents", {
@@ -82,6 +83,7 @@ export default function DocumentsPage() {
         sizeBytes: file.size,
         submit,
       });
+      createdId = created.data.id;
       await apiUpload(`/documents/${created.data.id}/content`, file, "PUT");
       toast.success("Document uploaded");
       setOpen(false);
@@ -89,6 +91,12 @@ export default function DocumentsPage() {
       setPage(1);
       await queryClient.invalidateQueries({ queryKey: ["documents"] });
     } catch (error) {
+      // Metadata was created but the binary upload failed: archive the empty
+      // record instead of leaving a document that points at missing content.
+      if (createdId) {
+        await apiDelete(`/documents/${createdId}`).catch(() => undefined);
+        await queryClient.invalidateQueries({ queryKey: ["documents"] });
+      }
       toast.error(error instanceof ApiError ? error.message : "Upload failed");
     } finally {
       setBusy(false);

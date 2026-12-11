@@ -647,7 +647,7 @@ Documents is the controlled document library: procedures, drawings, manuals and 
 
 1. Open Documents → Upload document.
 2. Enter the title, optional description, category and expiry date.
-3. Choose the file (up to 25 MB) and select Upload.
+3. Choose the file and select Upload. Keep files below 4.5 MB on the hosted deployment; self-hosted installations support up to 25 MB.
 4. The application creates the document metadata and stores the file as version 1.
 5. If submitted for approval, an approver opens the document and uses Approve or Reject.
 
@@ -717,7 +717,7 @@ The application validates input before saving. The rules below explain the most 
 | Status | Use the provided status dropdown; lifecycle actions move a record between allowed states. |
 | Drop-down lookups | The referenced record must exist and be visible in your plant scope. |
 | List rows | Add at least one row where the form requires it (for example goods receipt lines or requisition lines). |
-| Files | Documents require a title and a file; the upload limit is 25 MB. |
+| Files | Documents require a title and a file. The hosted deployment accepts up to 4.5 MB per request; self-hosted installations support 25 MB. |
 
 > **Note:** If a save fails, read the message under the field. Messages are specific: they tell you whether a value is missing, invalid, duplicated or not allowed for your plant.
 
@@ -754,7 +754,8 @@ The application validates input before saving. The rules below explain the most 
 | 403 Forbidden | You are signed in but not allowed to perform the action. | Use an account with the correct role or ask an administrator. |
 | 401 / sent back to login | The session expired or was revoked. | Sign in again. If it repeats, check Profile → Active sessions. |
 | 429 Too many requests | The login/rate limiter is protecting the API. | Wait for the retry period, then try again. Administrators can adjust development limits. |
-| File upload fails | File is too large, storage is not configured, or your role lacks document permission. | Use a file under 25 MB; ask an administrator to check storage configuration. |
+| File upload fails | File is too large, storage is not configured, or your role lacks document permission. | Use a file under 4.5 MB on Vercel. If the message says storage is not configured, an administrator must connect a private Blob store. |
+| “Document content not found” when downloading | The file was stored on local serverless disk in an earlier deployment and no longer exists. | Configure Vercel Blob storage and upload the document again. |
 | Validation error on save | A required or invalid value is present. | Read the message under the highlighted field and correct it. |
 | “Equipment does not belong to the specified plant” | The equipment belongs to a different plant than the plant selected in the form. | Select the correct plant first; the equipment list filters to that plant and dependent unit/equipment fields reset when the plant changes. |
 | A lookup has no options | No matching records exist, or they are outside your plant scope. | Create the referenced record first or ask for plant access. |
